@@ -11,8 +11,11 @@ A small top-down browser adventure (German) for a second grader. The world:
    change ("13 − 6 = ?") with ten-frame coins and a ten-bridge hint if she gets it wrong.
    Bought things show on her (sword, helmet feather, purple shield, gingerbread heart,
    lantern glow in the forest) and in the wallet bar. Items and prices live in `SHOPS`.
-3. **Waldviertel** – three forest screens with Austrian wildlife (Hirsch, Reh, Rehkitz,
+3. **Waldviertel** – forest screens with Austrian wildlife (Hirsch, Reh, Rehkitz,
    Feldhase, Wildschwein, Igel, Eichhörnchen, Uhu, Feuersalamander) and Flocke the fox.
+   Two routes lead to the Drachenberg: north through the Tiefer Wald, or west through the
+   Birkenhain and up the Felsensteig. East of the Tiefer Wald lies the gloomy **Finsterwald**
+   with a chained iron gate that cannot be opened yet (a hook for a future adventure).
 4. **Die Drachenhöhle** – befriend Funki the dragon by solving three riddles. The math practises ten-bridging, place value and part-whole thinking
 with numbers under 20.
 
