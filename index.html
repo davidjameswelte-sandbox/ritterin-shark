@@ -190,26 +190,82 @@ function makeGatePuzzle() {
   };
 }
 
-const RIDDLES = [
-  { text: "In meinem Schatz liegt 1 Säckchen mit 10 Goldmünzen und dazu 4 einzelne Münzen. Wie viele Münzen sind das zusammen?",
-    answer: 14, visual: { kind: "placevalue", tens: 1, ones: 4 },
-    hint: ["1 Säckchen ist 1 Zehner, also 10 Münzen.", "Dazu kommen 4 Einer.", "10 + 4 = ?"] },
-  { text: "In meiner Höhle schlafen 12 Fledermäuse. 5 hängen links, der Rest hängt rechts. Wie viele hängen rechts?",
-    answer: 7, visual: { kind: "partwhole", whole: 12, part: 5 },
-    hint: ["Das Ganze ist 12. Ein Teil ist 5.", "Von 5 bis 10 sind es 5. Von 10 bis 12 sind es noch 2.", "5 + 2 = ?"] },
-  { text: "Ich hatte 15 Kekse. Ich habe 7 aufgegessen. Mmmh! Wie viele Kekse sind noch übrig?",
-    answer: 8, visual: { kind: "tensub", m: 15, s: 7 },
-    hint: ["Erst zurück bis zur 10: 15 − 5 = 10.", "Die 7 sind 5 und 2. Also noch 2 wegnehmen:", "10 − 2 = ?"] },
+/* ---- Riddle generators: every game picks 3 different kinds, in random order,
+        with fresh numbers and a fresh story. All numbers stay under 20. ---- */
+const rint = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));   // inclusive
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rint(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+const TREASURES = [
+  { plural: "Goldmünzen", dat: "Goldmünzen",  acc: "ein Säckchen", nom: "1 Säckchen", color: PAL.gold, rim: PAL.goldDark },
+  { plural: "Edelsteine", dat: "Edelsteinen", acc: "ein Kästchen", nom: "1 Kästchen", color: "#6fd3f0", rim: "#2f9cc0" },
+  { plural: "Perlen",     dat: "Perlen",      acc: "einen Beutel", nom: "1 Beutel",   color: "#f6f0ff", rim: "#b9a8d6" },
 ];
 
+const RIDDLE_KINDS = {
+  // Place value: 1 ten + some ones, or how many are left over after filling a ten
+  placevalue() {
+    const t = pick(TREASURES);
+    if (Math.random() < 0.5) {
+      const o = rint(1, 9);
+      return { text: `In meinem Schatz liegt ${t.nom} mit 10 ${t.dat} und dazu ${o} einzelne ${t.plural}. Wie viele ${t.plural} sind das zusammen?`,
+        answer: 10 + o, visual: { kind: "placevalue", ones: o, color: t.color, rim: t.rim },
+        hint: [`${t.nom} ist 1 Zehner, also 10.`, `Dazu kommen ${o} Einer.`, `10 + ${o} = ?`] };
+    }
+    const n = rint(11, 19);
+    return { text: `Ich habe ${n} ${t.plural}. Immer 10 passen in ${t.acc}. Ich fülle ${t.acc} ganz voll. Wie viele ${t.plural} bleiben übrig?`,
+      answer: n - 10, visual: { kind: "placevalue", ones: null, color: t.color, rim: t.rim },
+      hint: [`${n} ist 1 Zehner und ein paar Einer.`, `Der Zehner kommt in ${t.acc}.`, `${n} − 10 = ?`] };
+  },
+  // Part-whole: both parts single-digit, so finding the missing part crosses ten
+  partwhole() {
+    const w = rint(11, 18), p = rint(w - 9, 9);
+    const s = pick([
+      `In meiner Höhle schlafen ${w} Fledermäuse. ${p} hängen links, der Rest hängt rechts. Wie viele hängen rechts?`,
+      `In meinem Nest liegen ${w} Dracheneier. ${p} sind rot, die anderen sind blau. Wie viele sind blau?`,
+      `In meiner Höhle stehen ${w} Kerzen. ${p} brennen schon. Wie viele muss ich noch anzünden?`,
+      `Ich habe ${w} Schuppen am Schwanz. ${p} sind grün, die anderen sind lila. Wie viele sind lila?`,
+    ]);
+    return { text: s, answer: w - p, visual: { kind: "partwhole", whole: w, part: p },
+      hint: [`Das Ganze ist ${w}. Ein Teil ist ${p}.`, `Von ${p} bis 10 sind es ${10 - p}. Von 10 bis ${w} sind es noch ${w - 10}.`, `${10 - p} + ${w - 10} = ?`] };
+  },
+  // Subtraction across ten: e.g. 15 − 7, answer 1..9
+  tensub() {
+    const m = rint(11, 18), s = rint(Math.max(2, m - 9), 9), back = m - 10, rest = s - back;
+    const text = pick([
+      `Ich hatte ${m} Kekse. Ich habe ${s} aufgegessen. Mmmh! Wie viele Kekse sind noch übrig?`,
+      `Ich hatte ${m} Goldmünzen. ${s} davon habe ich Ritter Bruno geschenkt. Wie viele habe ich noch?`,
+      `In meiner Höhle brannten ${m} Kerzen. Ich habe ${s} aus Versehen ausgepustet. Wie viele brennen noch?`,
+      `Auf meinem Rücken saßen ${m} Schmetterlinge. ${s} sind weggeflogen. Wie viele sitzen noch da?`,
+    ]);
+    return { text, answer: m - s, visual: { kind: "tensub", m, s },
+      hint: [`Erst zurück bis zur 10: ${m} − ${back} = 10.`, `Die ${s} sind ${back} und ${rest}. Also noch ${rest} wegnehmen:`, `10 − ${rest} = ?`] };
+  },
+  // Addition across ten: e.g. 8 + 5
+  tenadd() {
+    const a = rint(6, 9), b = rint(11 - a, 9), fill = 10 - a;
+    const text = pick([
+      `Ich habe ${a} Edelsteine. Heute finde ich noch ${b} dazu. Wie viele Edelsteine habe ich jetzt?`,
+      `Am Morgen kamen ${a} Vögel zu Besuch. Am Mittag kamen noch ${b}. Wie viele Vögel waren es zusammen?`,
+      `Ich habe ${a} Äpfel gesammelt und Bäckerin Berta schenkt mir ${b} dazu. Wie viele Äpfel habe ich?`,
+    ]);
+    return { text, answer: a + b, visual: { kind: "tenadd", a, b },
+      hint: ["Mach zuerst die 10 voll!", `${a} + ${fill} = 10.  Von der ${b} bleiben noch ${b - fill}.`, `10 + ${b - fill} = ?`] };
+  },
+};
+
+function makeRiddleSet() {
+  return shuffle(Object.keys(RIDDLE_KINDS)).slice(0, 3).map(k => RIDDLE_KINDS[k]());
+}
+
 function makeRiddle(i) {
-  const r = RIDDLES[i];
+  const r = state.riddles[i];
   return {
     title: `Drachenrätsel ${i + 1} von 3`, color: PAL.dragonDark,
     text: r.text, answer: r.answer, visual: r.visual, hint: r.hint,
     onSolve() {
       state.riddlesSolved = i + 1;
-      if (state.riddlesSolved < RIDDLES.length) {
+      if (state.riddlesSolved < state.riddles.length) {
         const praise = ["Richtig! Wow, bist du schlau!", "Super! Das war knifflig!"][i];
         openDialog(dragonNpc(), { lines: [praise, `Jetzt kommt Rätsel Nummer ${i + 2}...`], then: () => openPuzzle(makeRiddle(i + 1)) });
       } else {
@@ -243,6 +299,7 @@ const state = {
   scene: "title",
   gateOpen: false, gateProblem: null,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
+  riddles: makeRiddleSet(),   // new riddles every time the game is opened
   dialog: null,     // { name, color, lines, i, chars, wrapped, then }
   puzzle: null,     // see openPuzzle
   toast: null, banner: null, celebrate: null,
@@ -828,22 +885,24 @@ function drawVisual(p, cx, cy) {
       ctx.beginPath(); ctx.moveTo(x - 8, y - 8); ctx.lineTo(x + 8, y + 8); ctx.moveTo(x + 8, y - 8); ctx.lineTo(x - 8, y + 8); ctx.stroke();
     }
   } else if (v.kind === "placevalue") {
-    const bx = cx - 120;
-    for (let t = 0; t < v.tens; t++) {
-      const x = bx + t * 70;
-      ell(x, cy + 4, 30, 28, "#c8945a", 3);
-      ctx.beginPath(); ctx.moveTo(x - 10, cy - 22); ctx.lineTo(x, cy - 30); ctx.lineTo(x + 10, cy - 22); ctx.closePath(); fillStroke("#c8945a", 2.5);
-      ctx.beginPath(); ctx.rect(x - 11, cy - 24, 22, 5); fillStroke("#e2433a", 2);
-      ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("10", x, cy + 8);
+    // 1 ten as a filled container, the ones as loose items (9 max, in up to two rows);
+    // ones === null means the ones are the unknown, so show a big "?" instead
+    const hidden = v.ones === null, n = hidden ? 0 : v.ones;
+    const bx = cx - 110;
+    ell(bx, cy + 4, 30, 28, "#c8945a", 3);
+    ctx.beginPath(); ctx.moveTo(bx - 10, cy - 22); ctx.lineTo(bx, cy - 30); ctx.lineTo(bx + 10, cy - 22); ctx.closePath(); fillStroke("#c8945a", 2.5);
+    ctx.beginPath(); ctx.rect(bx - 11, cy - 24, 22, 5); fillStroke("#e2433a", 2);
+    ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("10", bx, cy + 8);
+    const perRow = n > 5 ? Math.ceil(n / 2) : n;
+    for (let o = 0; o < n; o++) {
+      const row = o < perRow ? 0 : 1, col = row ? o - perRow : o;
+      const x = cx - 40 + col * 34, y = cy + (n > 5 ? (row ? 22 : -12) : 6);
+      circ(x, y, 13, v.color, 2.5); circ(x, y, 8, v.rim, 1.5); dot(x - 4, y - 4, 2.5, "#ffffff");
     }
-    for (let o = 0; o < v.ones; o++) {
-      const x = cx - 40 + o * 38;
-      circ(x, cy + 6, 14, PAL.gold, 2.5); circ(x, cy + 6, 9, PAL.goldDark, 1.5);
-      dot(x - 4, cy + 1, 2.5, "#fff6c0");
-    }
+    if (hidden) { circ(cx + 20, cy + 6, 22, v.color, 3); ctx.font = `bold 28px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("?", cx + 20, cy + 8); }
     ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = h > 0 ? PAL.warn : "#8a7560"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(`${v.tens} Zehner`, bx, cy + 52);
-    ctx.fillText(`${v.ones} Einer`, cx - 40 + (v.ones - 1) * 19, cy + 52);
+    ctx.fillText("1 Zehner", bx, cy + 52);
+    ctx.fillText(hidden ? "? Einer" : `${n} Einer`, hidden ? cx + 20 : cx - 40 + (perRow - 1) * 17, cy + 52);
   } else if (v.kind === "partwhole") {
     const top = [cx, cy - 34], kids = [[cx - 90, cy + 34], [cx + 90, cy + 34]];
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3;

@@ -16,4 +16,8 @@ Open `index.html` in any modern browser. No install or internet connection neede
 ## Tweak
 
 The `CONFIG` block at the top of `index.html` sets the hero's name, tunic and hair colour,
-walking speed, and whether sound is on. Riddles live in `RIDDLES`, the maps in `SCENES`.
+walking speed, and whether sound is on. The maps live in `SCENES`.
+
+Every time the game is opened, the gate gets a new sum and the dragon picks three of four
+riddle kinds (place value, part-whole, subtraction across ten, addition across ten) in random
+order, each with new numbers and a random story. Add stories or kinds in `RIDDLE_KINDS`.
