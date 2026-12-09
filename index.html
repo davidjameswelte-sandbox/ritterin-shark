@@ -102,16 +102,17 @@ const sfx = (() => {
    Legend: G grass  F flowers  P path  T tree  R rock  C cave entrance
            W water  B bridge   S wall  D gate  H house (2x2 block)
            L cave floor  Q gold pile  E cave exit
+           Y pine tree  b berry bush  O mushrooms  Z signpost
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z"]);
 const hero = () => CONFIG.heroName;
 
 const SCENES = {
   village: {
     title: "Sonnendorf",
     map: [
-      "TTTTTTRRRRTTTTTT",
-      "TTTRRRRCRRRRTTTT",
+      "TTTTTTTPTTTTTTTT",
+      "TTTTTTTPTTTTTTTT",
       "TTGGGGGPGGGGGTTT",
       "TGGFGGGPGGGFGGTT",
       "SSSSSSSDSSSSSSSS",
@@ -130,10 +131,38 @@ const SCENES = {
         talk: () => ({ lines: ["Halt! Wer da?", `Ach, du bist es, ${hero()}! Die Brücke ist sicher. Auf geht's!`] }) },
       { x: 8, y: 5, name: "Zauberin Willa", look: "wizard", color: "#8a5cc7",
         talk: () => state.gateOpen
-          ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Oben im Berg wohnt ein Drache. Er liebt Rätsel!"] }
+          ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor liegt der Zauberwald. Und hinter dem Wald, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
           : { lines: ["Dieses Tor ist mit einem Zahlenzauber verschlossen.", "Stell dich vor das Tor und drück die Leertaste. Wenn du richtig rechnest, geht es auf!"] } },
     ],
-    warps: [ { x: 7, y: 1, to: "lair", tx: 7, ty: 10, dir: "up" } ],
+    warps: [ { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" } ],
+  },
+  forest: {
+    title: "Der Zauberwald",
+    map: [
+      "RRRRRRRRRRRRRRRR",
+      "YYYRRRRRCRRRRYYY",
+      "YYYYbGGGPGGOGYYY",
+      "YYYOPPPPPGGGbYYY",
+      "YYGGPGGYYGWWWGYY",
+      "YbGGPGYYYGWWWGGY",
+      "YYGOPPPPPPPPGGYY",
+      "YYYGGGYYGGFPGGYY",
+      "YYGGOGGPPPPPGbYY",
+      "YbGGGGYPGGOGGGYY",
+      "YYYGOGYPZGGGbYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    npcs: [
+      { x: 12, y: 7, name: "Fuchs Flocke", look: "fox", color: "#e0782c",
+        talk: () => state.dragonFriend
+          ? { lines: [`Du bist mit Funki befreundet? Wie toll, ${hero()}!`, "Jetzt traue ich mich auch mal, ihn zu besuchen."] }
+          : { lines: [`Hallo, ${hero()}! Ich bin Flocke, der Fuchs.`, "Siehst du die Höhle da oben im Berg? Dort wohnt Drache Funki.", "Er ist gar nicht gefährlich. Aber er liebt knifflige Rätsel. Viel Glück!"] } },
+    ],
+    signs: { "8,10": "Nach oben: Drachenhöhle.  Nach unten: Sonnendorf." },
+    warps: [
+      { x: 8, y: 1, to: "lair", tx: 7, ty: 10, dir: "up" },
+      { x: 7, y: 11, to: "village", tx: 7, ty: 1, dir: "down" },
+    ],
   },
   lair: {
     title: "Die Drachenhöhle",
@@ -155,8 +184,8 @@ const SCENES = {
       { x: 7, y: 3, w: 2, h: 2, name: "Drache Funki", look: "dragon", color: "#3f9b4e", talk: () => dragonTalk() },
     ],
     warps: [
-      { x: 7, y: 11, to: "village", tx: 7, ty: 2, dir: "down" },
-      { x: 8, y: 11, to: "village", tx: 7, ty: 2, dir: "down" },
+      { x: 7, y: 11, to: "forest", tx: 8, ty: 2, dir: "down" },
+      { x: 8, y: 11, to: "forest", tx: 8, ty: 2, dir: "down" },
     ],
   },
 };
@@ -466,6 +495,8 @@ function handleAction() {
   const fx = player.x + dx, fy = player.y + dy;
   const npc = npcAt(fx, fy);
   if (npc) { sfx.select(); return openDialog(npc); }
+  const sign = scene().signs && scene().signs[`${fx},${fy}`];
+  if (sign) { sfx.select(); return openDialog({ name: "Wegweiser", color: PAL.woodDark, look: "sign" }, { lines: [sign] }); }
   if (tileAt(fx, fy) === "D" && !state.gateOpen) { sfx.select(); openPuzzle(makeGatePuzzle()); }
 }
 
@@ -593,8 +624,9 @@ const ease = h => h < .5 ? 2 * h * h : 1 - Math.pow(-2 * h + 2, 2) / 2;
    12. TILE ART
    ===================================================================== */
 function drawGrass(px, py, x, y) {
-  ctx.fillStyle = PAL.grass; ctx.fillRect(px, py, TILE, TILE);
-  ctx.strokeStyle = PAL.grassDark; ctx.lineWidth = 2;
+  const forest = state.scene === "forest";
+  ctx.fillStyle = forest ? "#6aa843" : PAL.grass; ctx.fillRect(px, py, TILE, TILE);
+  ctx.strokeStyle = forest ? "#538a33" : PAL.grassDark; ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) {
     const gx = px + 6 + hash(x, y, i) * 36, gy = py + 8 + hash(x, y, i + 9) * 34;
     ctx.beginPath(); ctx.moveTo(gx - 3, gy - 4); ctx.lineTo(gx, gy); ctx.lineTo(gx + 3, gy - 4); ctx.stroke();
@@ -718,7 +750,48 @@ function drawCaveExit(px, py, x, y) {
   ctx.fillStyle = g; ctx.fillRect(px, py, TILE, TILE);
 }
 
+function drawPine(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  const cx = px + 24 + (hash(x, y, 7) - .5) * 6;
+  shadow(cx, py + 43, 15, 4);
+  ctx.beginPath(); ctx.rect(cx - 4, py + 34, 8, 9); fillStroke(PAL.trunk, 2);
+  const tiers = [[py + 36, 19], [py + 24, 15], [py + 13, 11]];
+  for (const [by, hw] of tiers) {
+    ctx.beginPath(); ctx.moveTo(cx - hw, by); ctx.lineTo(cx, by - 17); ctx.lineTo(cx + hw, by); ctx.closePath();
+    fillStroke("#2f7d45", 2.5);
+  }
+  ctx.beginPath(); ctx.moveTo(cx - 3, py + 2); ctx.lineTo(cx - 8, py + 12); ctx.strokeStyle = "#5fae6c"; ctx.lineWidth = 2.5; ctx.stroke();
+}
+function drawBush(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 40, 18, 5);
+  blob([[px + 14, py + 28, 11], [px + 34, py + 28, 11], [px + 24, py + 20, 13]], "#3f9a4a");
+  const berry = hash(x, y, 3) > .5 ? "#e2433a" : "#5b6cdc";
+  for (const [bx, by] of [[16, 22], [28, 16], [33, 29], [21, 31], [12, 30]]) circ(px + bx, py + by, 3, berry, 1.2);
+}
+function drawMushrooms(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  for (const [mx, my, s] of [[16, 30, 1], [32, 22, 0.75]]) {
+    const ox = px + mx + (hash(x, y, mx) - .5) * 6, oy = py + my;
+    ctx.beginPath(); ctx.rect(ox - 3 * s, oy, 6 * s, 9 * s); fillStroke("#fff6e0", 1.8);
+    ctx.beginPath(); ctx.arc(ox, oy + 1, 9 * s, Math.PI, 0); ctx.closePath(); fillStroke("#e2433a", 2);
+    dot(ox - 3.5 * s, oy - 3 * s, 1.8 * s, "#fff"); dot(ox + 3 * s, oy - 4.5 * s, 1.6 * s, "#fff");
+  }
+}
+function drawSign(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 42, 10, 3);
+  ctx.beginPath(); ctx.rect(px + 21, py + 18, 6, 25); fillStroke(PAL.woodDark, 2);
+  // two arrow-shaped boards: one pointing up the path (cave), one down (village)
+  ctx.beginPath(); ctx.moveTo(px + 8, py + 8); ctx.lineTo(px + 34, py + 8); ctx.lineTo(px + 42, py + 14); ctx.lineTo(px + 34, py + 20); ctx.lineTo(px + 8, py + 20); ctx.closePath(); fillStroke(PAL.wood, 2);
+  ctx.beginPath(); ctx.moveTo(px + 40, py + 23); ctx.lineTo(px + 14, py + 23); ctx.lineTo(px + 6, py + 29); ctx.lineTo(px + 14, py + 35); ctx.lineTo(px + 40, py + 35); ctx.closePath(); fillStroke(PAL.wood, 2);
+  // tiny pictures instead of words: a dragon-green dot and a red roof
+  dot(px + 22, py + 14, 3.5, PAL.dragon);
+  ctx.beginPath(); ctx.moveTo(px + 20, py + 32); ctx.lineTo(px + 26, py + 26); ctx.lineTo(px + 32, py + 32); ctx.closePath(); ctx.fillStyle = PAL.roof; ctx.fill();
+}
+
 const TILE_ART = {
+  Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign,
   G: drawGrass, F: drawFlowers, P: drawPath, T: drawTree, H: drawGrass,
   R: (px, py, x, y) => drawRock(px, py, x, y, state.scene === "lair"),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
@@ -806,6 +879,33 @@ function drawPerson(cx, cy, look, dir) {
     dot(cx - 6 + ox, hy + 4.5, 1.8, PAL.cheek); dot(cx + 6 + ox, hy + 4.5, 1.8, PAL.cheek);
   }
   L.hat(cx, hy);
+}
+
+function drawFox(cx, cy, dir) {
+  const wag = Math.sin(time * 4) * 0.25;
+  const side = dir === "left" ? -1 : dir === "right" ? 1 : 0;
+  const tailSide = side ? -side : 1;
+  shadow(cx, cy + 18, 15, 5);
+  // bushy tail with a white tip
+  ctx.save(); ctx.translate(cx + tailSide * 10, cy + 10); ctx.rotate(tailSide * (0.9 + wag));
+  ell(0, -10, 6, 12, "#e0782c", 2.5); ell(0, -20, 4, 4, "#ffffff", 2);
+  ctx.restore();
+  ell(cx, cy + 6, 12, 12, "#e0782c", 2.5);
+  const fillEll = (x, y, rx, ry, c) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); };
+  fillEll(cx, cy + 9, 6, 7, "#fff6e0");
+  fillEll(cx - 6, cy + 17, 4, 3, PAL.ink); fillEll(cx + 6, cy + 17, 4, 3, PAL.ink);
+  const hy = cy - 10, ox = side * 3;
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(cx + ox + s * 4, hy - 7); ctx.lineTo(cx + ox + s * 11, hy - 19); ctx.lineTo(cx + ox + s * 12, hy - 3); ctx.closePath();
+    fillStroke("#e0782c", 2);
+  }
+  circ(cx + ox, hy, 11, "#e0782c", 2.5);
+  if (dir !== "up") {
+    ctx.beginPath(); ctx.moveTo(cx + ox - 8, hy + 1); ctx.quadraticCurveTo(cx + ox, hy + 14, cx + ox + 8, hy + 1); ctx.quadraticCurveTo(cx + ox, hy + 5, cx + ox - 8, hy + 1);
+    ctx.fillStyle = "#fff6e0"; ctx.fill();
+    dot(cx + ox - 4, hy - 2, 1.8, PAL.ink); dot(cx + ox + 4, hy - 2, 1.8, PAL.ink);
+    dot(cx + ox + side * 2, hy + 5, 2.2, PAL.ink);
+  }
 }
 
 function drawDragon(cx, cy) {
@@ -1089,6 +1189,7 @@ function drawWorld(sc, withPlayer) {
   drawMap(sc);
   const drawables = sc.npcs.map(n => ({ y: n.y + (n.h || 1) - 1, draw: () =>
     n.look === "dragon" ? drawDragon((n.x + 1) * TILE, (n.y + 1) * TILE)
+    : n.look === "fox"  ? drawFox(n.x * TILE + 24, n.y * TILE + 24, n.dir || "left")
                         : drawPerson(n.x * TILE + 24, n.y * TILE + 24, n.look, n.dir || "down") }));
   if (withPlayer) {
     const px = player.fromX + (player.x - player.fromX) * player.t;
@@ -1096,6 +1197,17 @@ function drawWorld(sc, withPlayer) {
     drawables.push({ y: py, draw: () => drawKnight(px * TILE + 24, py * TILE + 24, player.dir, player.anim, player.moving) });
   }
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
+  if (state.scene === "forest") drawFireflies();
+}
+
+function drawFireflies() {   // little glowing dots drifting through the forest
+  for (let i = 0; i < 14; i++) {
+    const x = (hash(i, 1) * W + Math.sin(time * 0.6 + i) * 30 + time * 6 * (hash(i, 2) - .5)) % W;
+    const y = hash(i, 3) * H * 0.9 + Math.cos(time * 0.8 + i * 2) * 18;
+    const glow = (Math.sin(time * 2.5 + i * 1.7) + 1) / 2;
+    dot((x + W) % W, y, 5, `rgba(255,240,140,${0.25 * glow})`);
+    dot((x + W) % W, y, 2, `rgba(255,250,200,${0.9 * glow})`);
+  }
 }
 
 function render() {
