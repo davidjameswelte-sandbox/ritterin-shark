@@ -1,6 +1,15 @@
 # Ritterin Shark und die drei Drachenrätsel
 
-A small top-down browser adventure (German) for a second grader. The world:
+A small top-down browser adventure (German) for a second grader.
+
+**Shark** is a young noble knight (Level 1 fighter, lawful good): long brown hair, chain mail,
+a longsword, the round blue shield with the gold shark crest, and her family's signet ring.
+Her portrait is on the title screen (embedded in `index.html`, near the end of the script).
+Before this game she opened the three gates of the *Freundliche Burg* (Kindly Keep) and the
+three bridges of the *Flussdorf* (River Village); Mama, Papa, the villagers, the shopkeepers
+and Funki the dragon all mention those adventures.
+
+The world:
 
 1. **Litschgraben** – Shark's home: log cabin with a barn, pool and vegetable garden,
    where Mama and Papa send her off on her adventure.
@@ -9,7 +18,7 @@ A small top-down browser adventure (German) for a second grader. The world:
    Shark earns **Taler** (8 coins hidden around the world, +4 for opening the gate, +2 per
    dragon riddle, at most 18) and spends them in the shops. Before paying she works out the
    change ("13 − 6 = ?") with ten-frame coins and a ten-bridge hint if she gets it wrong.
-   Bought things show on her (sword, helmet feather, purple shield, gingerbread heart,
+   Bought things show on her (blue knight's cape, hair ribbon, purple shield, gingerbread heart,
    lantern glow in the forest) and in the wallet bar. Items and prices live in `SHOPS`.
 3. **Waldviertel** – forest screens with Austrian wildlife (Hirsch, Reh, Rehkitz,
    Feldhase, Wildschwein, Igel, Eichhörnchen, Uhu, Feuersalamander) and Flocke the fox.
