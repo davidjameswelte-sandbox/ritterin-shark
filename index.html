@@ -87,6 +87,7 @@ const sfx = (() => {
     blip()    { tone(520 + Math.random() * 90, 0.04, { type: "square", vol: 0.02 }); },
     select()  { tone(660, 0.08, { type: "triangle", vol: 0.1 }); tone(880, 0.1, { type: "triangle", vol: 0.1, delay: 0.07 }); },
     key()     { tone(900, 0.05, { type: "triangle", vol: 0.08 }); },
+    coin()    { tone(988, 0.08, { type: "square", vol: 0.05 }); tone(1319, 0.22, { type: "square", vol: 0.05, delay: 0.08 }); },
     correct() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: "triangle", vol: 0.14, delay: i * 0.09 })); },
     wrong()   { tone(330, 0.18, { vol: 0.12 }); tone(262, 0.28, { vol: 0.12, delay: 0.15 }); },
     gate()    { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, 0.3, { vol: 0.12, delay: i * 0.08 })); },
@@ -111,27 +112,24 @@ const sfx = (() => {
 const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X"]);
 const hero = () => CONFIG.heroName;
 
-/* ---- Shops in Gföhl's market square. Nothing can be bought yet: the items and
-        prices (in Taler, all under 10) are here ready for a future buying feature. ---- */
+/* ---- Shops in Gföhl's market square. Prices are in Taler and all under 10.
+        Each item: [name, price, article]. The article lets the text say "das Holzschwert". ---- */
 const SHOPS = {
   schmiede: { title: "Schmiede", where: "in der Schmiede", keeper: "Schmied Sepp", look: "smith", x: 2, y: 3,
               wall: "#9a8a7a", roof: "#4f4f5a", awning: "#5b6b8a",
-              items: [["Holzschwert", 9], ["Helmfeder", 4], ["Schildfarbe", 6]] },
+              items: [["Holzschwert", 9, "das"], ["Helmfeder", 4, "die"], ["Schildfarbe", 6, "die"]] },
   laden:    { title: "Krämerladen", where: "im Krämerladen", keeper: "Krämerin Resi", look: "grocer", x: 6, y: 3,
               wall: "#f3e3c3", roof: "#3f8f5a", awning: "#4fa36b",
-              items: [["Apfel", 2], ["Seil", 5], ["Laterne", 7]] },
+              items: [["Apfel", 2, "der"], ["Seil", 5, "das"], ["Laterne", 7, "die"]] },
   zuckerl:  { title: "Zuckerlgeschäft", where: "im Zuckerlgeschäft", keeper: "Zuckerl-Zenzi", look: "sweets", x: 12, y: 3,
               wall: "#ffe0ec", roof: "#d0569a", awning: "#ff8fbf",
-              items: [["Schokotaler", 1], ["Lollipop", 3], ["Lebkuchenherz", 5]] },
+              items: [["Schokotaler", 1, "der"], ["Lollipop", 3, "der"], ["Lebkuchenherz", 5, "das"]] },
 };
 function shopkeeper(key) {
   const s = SHOPS[key];
   return { x: s.x, y: s.y, name: s.keeper, look: s.look, color: s.roof, shop: key,
-    talk: () => ({ lines: [
-      `Grüß dich, ${hero()}! Willkommen ${s.where}.`,
-      `Bei mir gibt es: ${s.items.map(([n, p]) => `${n} für ${p} Taler`).join(", ")}.`,
-      "Noch kannst du nichts kaufen. Aber bald! Dann sammelst du Taler und kommst wieder.",
-    ] }) };
+    talk: () => ({ lines: [`Grüß dich, ${hero()}! Willkommen ${s.where}.`, "Schau dir meine Sachen an!"],
+                   then: () => openShop(key) }) };
 }
 
 /* ---- Austrian forest animals. Most of them wander a little around where they start. ---- */
@@ -169,6 +167,7 @@ const SCENES = {
       "TTTTTTTPTTTTTTTT",
     ],
     signs: { "8,10": "Gföhl" },
+    coins: [[2, 3], [14, 6]],
     npcs: [
       { x: 3, y: 9, name: "Bäckerin Berta", look: "baker", color: "#e08a3c",
         talk: () => ({ lines: [`Guten Morgen, ${hero()}!`, "Heute gibt es frische Brezeln. Über den Fluss kommst du nur über die Brücke!"] }) },
@@ -202,6 +201,7 @@ const SCENES = {
       "TTTTTTTTTTTTTTTT",
     ],
     shops: { "1,1": "schmiede", "5,1": "laden", "11,1": "zuckerl" },
+    coins: [[14, 7]],
     npcs: [ shopkeeper("schmiede"), shopkeeper("laden"), shopkeeper("zuckerl") ],
     warps: [ { x: 0, y: 8, to: "village", tx: 14, ty: 8, dir: "left" } ],
   },
@@ -232,6 +232,7 @@ const SCENES = {
           : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Und komm pünktlich zum Abendessen heim!"] } },
     ],
     signs: { "5,3": "Litschgraben" },
+    coins: [[4, 8], [12, 2]],
     warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
   },
   forestSouth: {
@@ -251,6 +252,7 @@ const SCENES = {
       "YYYYYYYPYYYYYYYY",
     ],
     signs: { "9,10": "Waldviertel" },
+    coins: [[2, 2], [13, 7]],
     npcs: [ animal("stag", 10, 4), animal("doe", 12, 5), animal("fawn", 11, 6), animal("hare", 3, 6) ],
     warps: [
       { x: 7, y: 11, to: "village", tx: 7, ty: 1, dir: "down" },
@@ -275,6 +277,7 @@ const SCENES = {
     ],
     npcs: [ animal("boar", 12, 8), animal("hedgehog", 3, 7), animal("squirrel", 5, 2),
             animal("owl", 12, 2, false), animal("salamander", 3, 5) ],
+    coins: [[13, 5]],
     warps: [
       { x: 7, y: 11, to: "forestSouth", tx: 7, ty: 1, dir: "down" },
       { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" },
@@ -358,7 +361,8 @@ function makeGatePuzzle() {
       state.gateOpen = true;
       sfx.gate();
       sparkle(7 * TILE + 24, 4 * TILE + 24, 40);
-      showToast("Das Tor ist offen!");
+      state.taler += 4;
+      showToast("Das Tor ist offen! Belohnung: +4 Taler");
     },
   };
 }
@@ -438,6 +442,9 @@ function makeRiddle(i) {
     text: r.text, answer: r.answer, visual: r.visual, hint: r.hint,
     onSolve() {
       state.riddlesSolved = i + 1;
+      state.taler += 2;
+      sfx.coin();
+      showToast("Funki schenkt dir 2 Taler!");
       if (state.riddlesSolved < state.riddles.length) {
         const praise = ["Richtig! Wow, bist du schlau!", "Super! Das war knifflig!"][i];
         openDialog(dragonNpc(), { lines: [praise, `Jetzt kommt Rätsel Nummer ${i + 2}...`], then: () => openPuzzle(makeRiddle(i + 1)) });
@@ -473,6 +480,10 @@ const state = {
   gateOpen: false, gateProblem: null,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
   riddles: makeRiddleSet(),   // new riddles every time the game is opened
+  // Money: 8 coins to find + 4 for the gate + 2 per riddle = 18 Taler at most,
+  // so every "how much is left" question stays under 20.
+  taler: 0, inventory: [], collected: new Set(),
+  shop: null,       // { key, sel, msg } while a shop panel is open
   dialog: null,     // { name, color, lines, i, chars, wrapped, then }
   puzzle: null,     // see openPuzzle
   toast: null, banner: null, celebrate: null,
@@ -499,8 +510,9 @@ const input = {
 addEventListener("keydown", e => {
   sfx.unlock();
   const d = KEYMAP[e.key];
-  if (d) { e.preventDefault(); if (!input.held.includes(d)) input.held.push(d); if (!e.repeat) input.tap = d; }
+  if (d) { e.preventDefault(); if (!input.held.includes(d)) input.held.push(d); if (!e.repeat) input.tap = d; input.typed.push(d); }
   if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) input.pressed.add("action"); }
+  if (e.key === " " && !e.repeat) input.typed.push("space");
   if (/^[0-9]$/.test(e.key)) input.typed.push(e.key);
   if (e.key === "Backspace") { e.preventDefault(); input.typed.push("back"); }
   if (e.key === "Enter" && !e.repeat) input.typed.push("enter");
@@ -573,6 +585,57 @@ function startIntro() {
       lines: [`Wir sind so stolz auf dich, ${hero()}.`, "Hab ein schönes Abenteuer! Folge dem Weg nach Norden. Und komm zum Abendessen wieder heim."],
     }),
   });
+}
+
+/* ---- Shops: choose an item, then work out the change before paying ---- */
+const has = item => state.inventory.includes(item);
+const POSSESSIVE = { der: "dein", das: "dein", die: "deine" };
+
+function openShop(key) { state.shop = { key, sel: 0, msg: null }; }
+
+function updateShop() {
+  const sh = state.shop, s = SHOPS[sh.key], n = s.items.length;
+  for (const k of input.typed) {
+    if (k === "up")   { sh.sel = (sh.sel + n - 1) % n; sh.msg = null; sfx.blip(); }
+    if (k === "down") { sh.sel = (sh.sel + 1) % n; sh.msg = null; sfx.blip(); }
+    if (k === "esc")  { state.shop = null; return; }
+    if (k === "enter" || k === "space") {
+      const [name, price] = s.items[sh.sel];
+      if (has(name)) { sh.msg = `Das hast du schon gekauft!`; sfx.bump(); }
+      else if (price > state.taler) {
+        sh.msg = `Du hast ${state.taler} Taler. Das reicht noch nicht. Sammle mehr Taler!`; sfx.bump();
+      } else { state.shop = null; sfx.select(); openPuzzle(makePayPuzzle(sh.key, sh.sel)); }
+      return;
+    }
+  }
+}
+
+function makePayPuzzle(key, idx) {
+  const s = SHOPS[key], [name, price, art] = s.items[idx];
+  const X = state.taler, Y = price, left = X - Y;
+  let hint;
+  if (X > 10 && left < 10) {                 // crosses ten: back to 10 first
+    const back = X - 10, rest = Y - back;
+    hint = [`Erst zurück bis zur 10: ${X} − ${back} = 10.`, `Die ${Y} sind ${back} und ${rest}. Also noch ${rest} weg:`, `10 − ${rest} = ?`];
+  } else if (X > 10) {                       // only the ones change
+    hint = [`${X} ist 10 und ${X - 10}.`, `Nimm die ${Y} von den ${X - 10} Einern weg: ${X - 10} − ${Y} = ${X - 10 - Y}.`, `10 + ${X - 10 - Y} = ?`];
+  } else {
+    hint = [`Du hast ${X} Taler und gibst ${Y} her.`, `Zähl von ${Y} weiter bis ${X}. Wie viele Schritte sind das?`, `${X} − ${Y} = ?`];
+  }
+  const keeper = SCENES.market.npcs.find(n => n.shop === key);
+  return {
+    title: s.title, color: s.roof,
+    text: `Du hast ${X} Taler. ${art[0].toUpperCase() + art.slice(1)} ${name} kostet ${Y} Taler. Wie viele Taler hast du danach noch?`,
+    big: `${X} − ${Y} = ?`, answer: left,
+    visual: { kind: "tensub", m: X, s: Y, coins: true }, hint,
+    onSolve() {
+      state.taler = left;
+      state.inventory.push(name);
+      sfx.coin();
+      sparkle(player.x * TILE + 24, player.y * TILE, 20);
+      openDialog(keeper, { lines: [`Bitte schön, hier ist ${POSSESSIVE[art]} ${name}!`, `Du hast jetzt noch ${left} Taler.`], then: () => openShop(key) });
+    },
+  };
 }
 
 function openPuzzle(p) {
@@ -688,7 +751,16 @@ function onBump(x, y) {
   }
 }
 
+function coinKey(x, y) { return `${state.scene},${x},${y}`; }
 function onArrive() {
+  const coin = (scene().coins || []).find(([x, y]) => x === player.x && y === player.y);
+  if (coin && !state.collected.has(coinKey(...coin))) {
+    state.collected.add(coinKey(...coin));
+    state.taler += 1;
+    sfx.coin();
+    sparkle(player.x * TILE + 24, player.y * TILE + 16, 12);
+    showToast(`Ein Taler! Du hast jetzt ${state.taler} Taler.`);
+  }
   const w = scene().warps.find(w => w.x === player.x && w.y === player.y);
   if (w) { transitionTo(() => loadScene(w.to, w.tx, w.ty, w.dir)); return true; }
   return false;
@@ -738,6 +810,7 @@ function update(dt) {
   if (state.intro) { state.intro = false; startIntro(); }
   updateWildlife(dt);
   if (state.puzzle) return updatePuzzle(dt);
+  if (state.shop) return updateShop();
   if (state.celebrate && state.celebrate.t > 1.5 && input.pressed.has("action")) { state.celebrate = null; return; }
 
   if (input.pressed.has("action")) handleAction();
@@ -1172,7 +1245,7 @@ function drawShield(x, y, s) {
   ctx.beginPath();
   ctx.moveTo(-9, -10); ctx.lineTo(9, -10); ctx.lineTo(9, 0);
   ctx.quadraticCurveTo(9, 9, 0, 13); ctx.quadraticCurveTo(-9, 9, -9, 0); ctx.closePath();
-  fillStroke(PAL.shield, 2.5);
+  fillStroke(has("Schildfarbe") ? "#a04fc9" : PAL.shield, 2.5);   // freshly painted purple once bought
   // little gold shark emblem, swimming right
   ctx.beginPath();
   ctx.moveTo(6.5, 1);                                  // nose
@@ -1195,6 +1268,14 @@ function drawKnight(cx, cy, dir, anim, moving) {
   const side = dir === "left" ? -1 : dir === "right" ? 1 : 0;
 
   shadow(cx, cy + 20, 15, 5);
+  const sword = (x, y, tilt) => {   // wooden sword, held point-up
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    rr(-2.5, -20, 5, 18, 2.5); fillStroke("#d9a066", 1.8);
+    ctx.beginPath(); ctx.rect(-6, -3, 12, 3.5); fillStroke(PAL.woodDark, 1.5);
+    ctx.beginPath(); ctx.rect(-1.5, 0.5, 3, 6); fillStroke("#7f4f24", 1.2);
+    ctx.restore();
+  };
+  if (has("Holzschwert") && dir !== "down") sword(cx - (side || 1) * 12, cy + 8 + bob, -(side || 1) * 0.35);
   if (dir === "up") drawShield(cx + 12, cy + 2 + bob, 0.9);
   ctx.beginPath(); ctx.rect(cx - 9, cy + 7 - Math.max(0, swing) * 3, 7, 11); fillStroke(PAL.steel, 2);
   ctx.beginPath(); ctx.rect(cx + 2, cy + 7 - Math.max(0, -swing) * 3, 7, 11); fillStroke(PAL.steel, 2);
@@ -1220,8 +1301,14 @@ function drawKnight(cx, cy, dir, anim, moving) {
   } else {
     ell(cx, hy + 11, 5.5, 10, CONFIG.hairColor, 2);
   }
+  if (has("Helmfeder")) ell(cx - 3 - side * 3, hy - 16, 4, 9, "#4a9fe8", 2, -0.45 - side * 0.3);
   ell(cx + 3 - side * 3, hy - 17, 5, 10, "#e2433a", 2, 0.35 - side * 0.3);
   ctx.beginPath(); ctx.rect(cx - 4, hy - 14, 8, 4); fillStroke(PAL.gold, 1.5);
+  if (has("Lebkuchenherz") && dir === "down") {   // gingerbread heart worn on a ribbon
+    heartPath(cx, cy - 3 + bob, 9); fillStroke("#a8642c", 1.5);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; heartPath(cx, cy - 1.5 + bob, 6); ctx.stroke();
+  }
+  if (has("Holzschwert") && dir === "down") sword(cx - 14, cy + 9 + bob, -0.2);
   if (dir === "down") drawShield(cx + 13, cy + 3 + bob, 0.85);
   if (side) drawShield(cx + side * 11, cy + 3 + bob, 0.9);
 }
@@ -1470,12 +1557,14 @@ function drawVisual(p, cx, cy) {
     }
   } else if (v.kind === "tensub") {
     const cell = tenFrames(cx, cy);
-    const order = [];                              // which cookies get eaten first: back to ten, then past it
-    for (let k = v.m - 11; k >= 0; k--) order.push([1, k]);
-    for (let k = 9; k >= 0; k--) order.push([0, k]);
+    const f1 = Math.min(v.m, 10), f2 = Math.max(0, v.m - 10);
+    const order = [];                              // which ones go first: back to ten, then past it
+    for (let k = f2 - 1; k >= 0; k--) order.push([1, k]);
+    for (let k = f1 - 1; k >= 0; k--) order.push([0, k]);
     const crossed = Math.round(h * v.s);
-    for (let k = 0; k < 10; k++) { const [x, y] = cell(0, k); circ(x, y, 9, "#c98a4b", 2); }
-    for (let k = 0; k < v.m - 10; k++) { const [x, y] = cell(1, k); circ(x, y, 9, "#c98a4b", 2); }
+    const fill = v.coins ? PAL.gold : "#c98a4b";   // Taler when paying, cookies otherwise
+    for (let k = 0; k < f1; k++) { const [x, y] = cell(0, k); circ(x, y, 9, fill, 2); }
+    for (let k = 0; k < f2; k++) { const [x, y] = cell(1, k); circ(x, y, 9, fill, 2); }
     ctx.strokeStyle = "#e2433a"; ctx.lineWidth = 3.5;
     for (let i = 0; i < crossed; i++) {
       const [x, y] = cell(...order[i]);
@@ -1608,6 +1697,96 @@ function drawPuzzle() {
   ctx.restore();
 }
 
+/* ---- Money and shopping UI ---- */
+function drawTaler(x, y, r) {
+  circ(x, y, r, PAL.gold, Math.max(1.2, r / 5)); circ(x, y, r * 0.62, PAL.goldDark, 1);
+  dot(x - r * 0.3, y - r * 0.3, r * 0.22, "#fff6c0");
+}
+
+function drawItemIcon(name, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  switch (name) {
+    case "Holzschwert":
+      ctx.rotate(0.6); rr(-2.5, -13, 5, 18, 2.5); fillStroke("#d9a066", 1.6);
+      ctx.beginPath(); ctx.rect(-6, 4, 12, 3.5); fillStroke(PAL.woodDark, 1.4);
+      ctx.beginPath(); ctx.rect(-1.5, 7.5, 3, 6); fillStroke("#7f4f24", 1.2); break;
+    case "Helmfeder": ell(0, 0, 4.5, 12, "#4a9fe8", 1.8, 0.5); ctx.beginPath(); ctx.moveTo(-5, 9); ctx.lineTo(5, -9); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2; ctx.stroke(); break;
+    case "Schildfarbe":
+      rr(-8, -5, 16, 15, 3); fillStroke("#c9cdd4", 1.8); ell(0, -5, 8, 3, "#a04fc9", 1.6);
+      ctx.beginPath(); ctx.moveTo(-5, -5); ctx.quadraticCurveTo(0, -14, 5, -5); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); break;
+    case "Apfel": circ(0, 2, 9, "#e2433a", 1.8); ell(3, -8, 4, 2, "#3f9a4a", 1.2, -0.5); dot(-3, -1, 2, "#ff9a90"); break;
+    case "Seil":
+      for (const r of [10, 7, 4]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#d9b26a"; ctx.lineWidth = 2.5; ctx.stroke(); } break;
+    case "Laterne":
+      ctx.beginPath(); ctx.arc(0, -10, 3, Math.PI, 0); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.6; ctx.stroke();
+      rr(-7, -8, 14, 18, 3); fillStroke("#5b5f6a", 1.8); rr(-4.5, -5, 9, 12, 2); fillStroke("#ffd84a", 1.2); break;
+    case "Schokotaler": circ(0, 0, 9, "#7a4a2a", 1.8); circ(0, 0, 6, "#8f5a34", 1); dot(-3, -3, 1.8, "#b98a64"); break;
+    case "Lollipop":
+      ctx.beginPath(); ctx.rect(-1.2, 2, 2.4, 12); fillStroke("#ffffff", 1); circ(0, -3, 8, "#ff6fa3", 1.8);
+      ctx.beginPath(); ctx.arc(0, -3, 4.5, 0, Math.PI * 1.5); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); break;
+    case "Lebkuchenherz":
+      heartPath(0, -9, 19); fillStroke("#a8642c", 1.6);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.3; heartPath(0, -6.5, 13); ctx.stroke(); break;
+  }
+  ctx.restore();
+}
+
+function drawWallet() {   // Taler counter and bought items, under the controls hint
+  ctx.save(); ctx.globalAlpha = 0.92;
+  ctx.font = `bold 16px ${UI_FONT}`;
+  const t = `${state.taler} Taler`, tw = ctx.measureText(t).width;
+  const iw = state.inventory.length * 26;
+  rr(10, 44, tw + 50 + (iw ? iw + 8 : 0), 30, 15); fillStroke(PAL.paper, 2);
+  ctx.globalAlpha = 1;
+  drawTaler(27, 59, 9);
+  ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, 42, 60);
+  state.inventory.forEach((name, i) => drawItemIcon(name, 42 + tw + 20 + i * 26, 59, 0.85));
+  ctx.restore();
+}
+
+function drawWorldCoins(sc) {
+  for (const [x, y] of (sc.coins || [])) {
+    if (state.collected.has(`${state.scene},${x},${y}`)) continue;
+    const cx = x * TILE + 24, cy = y * TILE + 22 + Math.sin(time * 3 + x) * 2;
+    shadow(cx, y * TILE + 38, 8, 3);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(Math.max(0.15, Math.abs(Math.cos(time * 2.5 + x))), 1);
+    drawTaler(0, 0, 10); ctx.restore();
+  }
+}
+
+function drawShopPanel() {
+  const sh = state.shop; if (!sh) return;
+  const s = SHOPS[sh.key];
+  ctx.fillStyle = "rgba(43,29,20,.5)"; ctx.fillRect(0, 0, W, H);
+  const x0 = 124, y0 = 50, w = 520, h = 470, cx = W / 2;
+  rr(x0, y0, w, h, 24); fillStroke(PAL.paper, 5);
+  ctx.font = `bold 22px ${UI_FONT}`;
+  const tw = ctx.measureText(s.title).width + 36;
+  rr(cx - tw / 2, y0 - 16, tw, 40, 14); fillStroke(s.roof, 3);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.title, cx, y0 + 4);
+  ctx.font = `20px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Was möchtest du kaufen?", cx, y0 + 50);
+  s.items.forEach(([name, price], i) => {
+    const y = y0 + 80 + i * 76, sel = i === sh.sel, owned = has(name);
+    rr(x0 + 30, y, w - 60, 62, 14); fillStroke(sel ? "#ffe9a8" : "#ffffff", sel ? 3.5 : 2);
+    if (sel && Math.sin(time * 6) > -0.4) {
+      ctx.beginPath(); ctx.moveTo(x0 + 12, y + 20); ctx.lineTo(x0 + 24, y + 31); ctx.lineTo(x0 + 12, y + 42); ctx.closePath(); ctx.fillStyle = s.roof; ctx.fill();
+    }
+    drawItemIcon(name, x0 + 68, y + 31, 1.3);
+    ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.fillText(name, x0 + 100, y + 32);
+    ctx.textAlign = "right";
+    if (owned) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.good; ctx.fillText("gekauft ✓", x0 + w - 50, y + 32); }
+    else { ctx.font = `bold 22px ${UI_FONT}`; ctx.fillText(`${price} Taler`, x0 + w - 50, y + 32); drawTaler(x0 + w - 50 - ctx.measureText(`${price} Taler`).width - 16, y + 31, 9); }
+  });
+  ctx.textAlign = "center";
+  ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink;
+  const have = `Du hast ${state.taler} Taler`, hw = ctx.measureText(have).width;
+  ctx.fillText(have, cx + 16, y0 + 331);
+  drawTaler(cx + 16 - hw / 2 - 20, y0 + 330, 12);
+  if (sh.msg) { ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.warn; ctx.fillText(sh.msg, cx, y0 + 375); }
+  ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560";
+  ctx.fillText("↑ ↓ aussuchen   ·   Enter = kaufen   ·   Esc = gehen", cx, y0 + h - 22);
+}
+
 function drawPill(text, cx, cy, size, alpha, bg = PAL.paper) {
   ctx.save(); ctx.globalAlpha = Math.max(0, alpha);
   ctx.font = `bold ${size}px ${UI_FONT}`;
@@ -1625,6 +1804,7 @@ function drawHUD() {
   rr(10, 10, ctx.measureText(t).width + 24, 28, 14); fillStroke(PAL.paper, 2);
   ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, 22, 25);
   ctx.restore();
+  drawWallet();
   // riddle progress stars once she has met the dragon
   if (state.metDragon) {
     for (let i = 0; i < 3; i++) {
@@ -1700,8 +1880,16 @@ function drawWorld(sc, withPlayer) {
     const py = player.fromY + (player.y - player.fromY) * player.t;
     drawables.push({ y: py, draw: () => drawKnight(px * TILE + 24, py * TILE + 24, player.dir, player.anim, player.moving) });
   }
+  if (withPlayer) drawWorldCoins(sc);
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
   if (sc.forest) drawFireflies();
+  if (withPlayer && has("Laterne") && (sc.forest || state.scene === "lair")) {   // warm lantern glow
+    const px = (player.fromX + (player.x - player.fromX) * player.t) * TILE + 24;
+    const py = (player.fromY + (player.y - player.fromY) * player.t) * TILE + 24;
+    const g = ctx.createRadialGradient(px, py, 4, px, py, 90);
+    g.addColorStop(0, "rgba(255,220,120,.35)"); g.addColorStop(1, "rgba(255,220,120,0)");
+    ctx.fillStyle = g; ctx.fillRect(px - 90, py - 90, 180, 180);
+  }
 }
 
 function drawFireflies() {   // little glowing dots drifting through the forest
@@ -1716,7 +1904,7 @@ function drawFireflies() {   // little glowing dots drifting through the forest
 
 function render() {
   if (state.scene === "title") { drawWorld(SCENES.village, false); drawTitle(); }
-  else { drawWorld(scene(), true); drawHUD(); drawDialog(); drawPuzzle(); drawCelebration(); }
+  else { drawWorld(scene(), true); drawHUD(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
   drawParticles();
   if (fade.alpha > 0) { ctx.fillStyle = `rgba(43,29,20,${fade.alpha})`; ctx.fillRect(0, 0, W, H); }
 }

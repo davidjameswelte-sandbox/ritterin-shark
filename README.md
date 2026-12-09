@@ -6,7 +6,11 @@ A small top-down browser adventure (German) for a second grader. The world:
    where Mama and Papa send her off on her adventure.
 2. **Gföhl** – the town, on two screens: the river village with the number-spell gate,
    and the market square (Marktplatz) with the Schmiede, Krämerladen and Zuckerlgeschäft.
-   Nothing can be bought yet; items and prices are ready in `SHOPS` for a future feature.
+   Shark earns **Taler** (8 coins hidden around the world, +4 for opening the gate, +2 per
+   dragon riddle, at most 18) and spends them in the shops. Before paying she works out the
+   change ("13 − 6 = ?") with ten-frame coins and a ten-bridge hint if she gets it wrong.
+   Bought things show on her (sword, helmet feather, purple shield, gingerbread heart,
+   lantern glow in the forest) and in the wallet bar. Items and prices live in `SHOPS`.
 3. **Waldviertel** – three forest screens with Austrian wildlife (Hirsch, Reh, Rehkitz,
    Feldhase, Wildschwein, Igel, Eichhörnchen, Uhu, Feuersalamander) and Flocke the fox.
 4. **Die Drachenhöhle** – befriend Funki the dragon by solving three riddles. The math practises ten-bridging, place value and part-whole thinking
