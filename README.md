@@ -1,10 +1,15 @@
 # Ritterin Shark und die drei Drachenrätsel
 
-A small top-down browser adventure (German) for a second grader: start at home, where
-Mama and Papa send Shark off on her adventure, follow the path north to explore the village,
-talk to the villagers, open the number-spell gate, walk through the enchanted forest
-(Zauberwald) past Flocke the fox, and befriend Funki the dragon in his cave by
-solving three riddles. The math practises ten-bridging, place value and part-whole thinking
+A small top-down browser adventure (German) for a second grader. The world:
+
+1. **Litschgraben** – Shark's home: log cabin with a barn, pool and vegetable garden,
+   where Mama and Papa send her off on her adventure.
+2. **Gföhl** – the town, on two screens: the river village with the number-spell gate,
+   and the market square (Marktplatz) with the Schmiede, Krämerladen and Zuckerlgeschäft.
+   Nothing can be bought yet; items and prices are ready in `SHOPS` for a future feature.
+3. **Waldviertel** – three forest screens with Austrian wildlife (Hirsch, Reh, Rehkitz,
+   Feldhase, Wildschwein, Igel, Eichhörnchen, Uhu, Feuersalamander) and Flocke the fox.
+4. **Die Drachenhöhle** – befriend Funki the dragon by solving three riddles. The math practises ten-bridging, place value and part-whole thinking
 with numbers under 20.
 
 ## Play

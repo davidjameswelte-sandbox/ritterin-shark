@@ -105,13 +105,55 @@ const sfx = (() => {
            Y pine tree  b berry bush  O mushrooms  Z signpost
            K wooden cabin (2x2 block)  V well  M market stall
            N name sign (text comes from the scene's `signs`)
+           A barn  w pool  v vegetable garden  (multi-tile blocks)
+           p cobblestones  U shop (2x2, which shop comes from `shops`)  X fountain (2x2)
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X"]);
 const hero = () => CONFIG.heroName;
+
+/* ---- Shops in Gföhl's market square. Nothing can be bought yet: the items and
+        prices (in Taler, all under 10) are here ready for a future buying feature. ---- */
+const SHOPS = {
+  schmiede: { title: "Schmiede", where: "in der Schmiede", keeper: "Schmied Sepp", look: "smith", x: 2, y: 3,
+              wall: "#9a8a7a", roof: "#4f4f5a", awning: "#5b6b8a",
+              items: [["Holzschwert", 9], ["Helmfeder", 4], ["Schildfarbe", 6]] },
+  laden:    { title: "Krämerladen", where: "im Krämerladen", keeper: "Krämerin Resi", look: "grocer", x: 6, y: 3,
+              wall: "#f3e3c3", roof: "#3f8f5a", awning: "#4fa36b",
+              items: [["Apfel", 2], ["Seil", 5], ["Laterne", 7]] },
+  zuckerl:  { title: "Zuckerlgeschäft", where: "im Zuckerlgeschäft", keeper: "Zuckerl-Zenzi", look: "sweets", x: 12, y: 3,
+              wall: "#ffe0ec", roof: "#d0569a", awning: "#ff8fbf",
+              items: [["Schokotaler", 1], ["Lollipop", 3], ["Lebkuchenherz", 5]] },
+};
+function shopkeeper(key) {
+  const s = SHOPS[key];
+  return { x: s.x, y: s.y, name: s.keeper, look: s.look, color: s.roof, shop: key,
+    talk: () => ({ lines: [
+      `Grüß dich, ${hero()}! Willkommen ${s.where}.`,
+      `Bei mir gibt es: ${s.items.map(([n, p]) => `${n} für ${p} Taler`).join(", ")}.`,
+      "Noch kannst du nichts kaufen. Aber bald! Dann sammelst du Taler und kommst wieder.",
+    ] }) };
+}
+
+/* ---- Austrian forest animals. Most of them wander a little around where they start. ---- */
+const ANIMALS = {
+  stag:       { name: "Hirsch",          lines: ["Der Hirsch hebt stolz sein großes Geweih.", "Dann frisst er gemütlich weiter."] },
+  doe:        { name: "Reh",             lines: ["Das Reh schaut dich mit großen, dunklen Augen an."] },
+  fawn:       { name: "Rehkitz",         lines: ["Das kleine Rehkitz hat weiße Punkte auf dem Rücken. Wie süß!"] },
+  hare:       { name: "Feldhase",        lines: ["Der Feldhase wackelt mit den langen Ohren. Hoppel, hoppel!"] },
+  boar:       { name: "Wildschwein",     lines: ["Das Wildschwein schnüffelt im Boden nach Eicheln. Grunz, grunz!"] },
+  hedgehog:   { name: "Igel",            lines: ["Der kleine Igel rollt sich zu einer stacheligen Kugel ein."] },
+  squirrel:   { name: "Eichhörnchen",    lines: ["Das Eichhörnchen hält eine Haselnuss fest. Knack!"] },
+  owl:        { name: "Uhu",             lines: ["Uhuuu! Der Uhu dreht seinen Kopf ganz weit herum."] },
+  salamander: { name: "Feuersalamander", lines: ["Ein Feuersalamander! Schwarz mit gelben Flecken.", "Er mag es feucht und kühl, so wie hier am Bach."] },
+};
+function animal(kind, x, y, wander = true) {
+  return { x, y, name: ANIMALS[kind].name, look: kind, animal: true, wander, color: "#7a5a3a",
+           talk: () => ({ lines: ANIMALS[kind].lines }) };
+}
 
 const SCENES = {
   village: {
-    title: "Sonnendorf",
+    title: "Gföhl",
     map: [
       "TTTTTTTPTTTTTTTT",
       "TTTTTTTPTTTTTTTT",
@@ -121,25 +163,47 @@ const SCENES = {
       "GHHGGGGPGGGGGMGT",
       "GHHGVGGPPPPPGGGT",
       "WWWWWWWWWWWBWWWW",
-      "GGGGGGGGGGGPGGGG",
+      "GGGGGGGGGGGPPPPP",
       "GHHGGFGPPPPPGHHG",
-      "GHHPPPPPGGGGGHHT",
+      "GHHPPPPPNGGGGHHT",
       "TTTTTTTPTTTTTTTT",
     ],
+    signs: { "8,10": "Gföhl" },
     npcs: [
       { x: 3, y: 9, name: "Bäckerin Berta", look: "baker", color: "#e08a3c",
         talk: () => ({ lines: [`Guten Morgen, ${hero()}!`, "Heute gibt es frische Brezeln. Über den Fluss kommst du nur über die Brücke!"] }) },
-      { x: 12, y: 8, name: "Ritter Bruno", look: "guard", color: "#4a74b5",
+      { x: 12, y: 6, name: "Ritter Bruno", look: "guard", color: "#4a74b5",
         talk: () => ({ lines: ["Halt! Wer da?", `Ach, du bist es, ${hero()}! Die Brücke ist sicher. Auf geht's!`] }) },
       { x: 8, y: 5, name: "Zauberin Willa", look: "wizard", color: "#8a5cc7",
         talk: () => state.gateOpen
-          ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor liegt der Zauberwald. Und hinter dem Wald, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
+          ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor beginnt das Waldviertel. Ganz am Ende des Waldes, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
           : { lines: ["Dieses Tor ist mit einem Zahlenzauber verschlossen.", "Stell dich vor das Tor und drück die Leertaste. Wenn du richtig rechnest, geht es auf!"] } },
     ],
     warps: [
-      { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" },
+      { x: 7, y: 0, to: "forestSouth", tx: 7, ty: 10, dir: "up" },
       { x: 7, y: 11, to: "home", tx: 7, ty: 1, dir: "down" },
+      { x: 15, y: 8, to: "market", tx: 1, ty: 8, dir: "right" },
     ],
+  },
+  market: {
+    title: "Gföhl – Marktplatz",
+    map: [
+      "TTTTTTTTTTTTTTTT",
+      "TUUppUUppppUUppT",
+      "TUUppUUppppUUppT",
+      "TppppppppppppppT",
+      "TppppppppppppppT",
+      "TppppppXXppppppT",
+      "TppppppXXppppppT",
+      "TppppppppppppppT",
+      "pppppppppppppppT",
+      "TppHHppppppHHppT",
+      "TGGHHGGFGGGHHGGT",
+      "TTTTTTTTTTTTTTTT",
+    ],
+    shops: { "1,1": "schmiede", "5,1": "laden", "11,1": "zuckerl" },
+    npcs: [ shopkeeper("schmiede"), shopkeeper("laden"), shopkeeper("zuckerl") ],
+    warps: [ { x: 0, y: 8, to: "village", tx: 14, ty: 8, dir: "left" } ],
   },
   home: {
     title: "Zuhause",
@@ -147,31 +211,77 @@ const SCENES = {
       "TTYTTTTPTTTYTTTT",
       "TYTGGGGPGGGGTTYT",
       "TTGFGGGPGGGGFGTT",
-      "TGGGGNGPKKGGGGbT",
-      "TbGGFGGPKKGOGGGT",
+      "TGGGGNGPKKAAGGbT",
+      "TbGGFGGPKKAAGOGT",
       "TGGGGGGPPPGGGFGT",
-      "TTGOGGGGGGFGGGTT",
-      "TGGGFGGGGGGGGGGT",
-      "TYGGGGbGGGOGGGYT",
+      "TTGwwGGGGGFGGGTT",
+      "TGGwwGGGGGGvvvGT",
+      "TYGGGGbGGGGvvvYT",
       "TTGGFGGGGGGGFGTT",
       "TTTYGGGGGGGGGTTT",
       "TTTTTTYTTTTTTTTT",
     ],
     npcs: [
-      { x: 10, y: 4, name: "Papa", look: "dad", color: "#5b8c3a",
+      { x: 11, y: 5, name: "Papa", look: "dad", color: "#5b8c3a",
         talk: () => state.dragonFriend
           ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen."] }
           : { lines: ["Pass gut auf dich auf, kleine Ritterin.", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!"] } },
       { x: 10, y: 5, name: "Mama", look: "mom", color: "#d0569a",
         talk: () => state.dragonFriend
           ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`] }
-          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt ins Dorf.`, "Und komm pünktlich zum Abendessen heim!"] } },
+          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Und komm pünktlich zum Abendessen heim!"] } },
     ],
     signs: { "5,3": "Litschgraben" },
     warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
   },
+  forestSouth: {
+    title: "Waldviertel", forest: true,
+    map: [
+      "YYYYYYYPYYYYYYYY",
+      "YYbYGGGPGGYYYYYY",
+      "YGGGOGGPGGGFGGYY",
+      "YGGGGPPPGGFGGFGY",
+      "YYGOGPGGGGGGFGGY",
+      "YbGGGPGGGFGGGGGY",
+      "YYGGGPGGGGGGFGGY",
+      "YGGOGPGGFGGGGGbY",
+      "YYGGGPPPGGGGGYYY",
+      "YbGGGGGPGOGGYYYY",
+      "YYYGGGGPGNGYYYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    signs: { "9,10": "Waldviertel" },
+    npcs: [ animal("stag", 10, 4), animal("doe", 12, 5), animal("fawn", 11, 6), animal("hare", 3, 6) ],
+    warps: [
+      { x: 7, y: 11, to: "village", tx: 7, ty: 1, dir: "down" },
+      { x: 7, y: 0, to: "forestMid", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  forestMid: {
+    title: "Tiefer Wald", forest: true,
+    map: [
+      "YYYYYYYPYYYYYYYY",
+      "YYGGbGGPGGGYYYYY",
+      "YGGOGGGPPPGGGbYY",
+      "YGGGGYYGGPGGOGGY",
+      "WWWWWWWWWBWWWWWW",
+      "YGGGGGGGGPGGGGYY",
+      "YYGOGGPPPPGGbGGY",
+      "YGGGGGPGGGGOGGGY",
+      "YbGGOGPGGGGGGGYY",
+      "YYGGGGPPGGGbGGGY",
+      "YYYGGGGPGGGGGYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    npcs: [ animal("boar", 12, 8), animal("hedgehog", 3, 7), animal("squirrel", 5, 2),
+            animal("owl", 12, 2, false), animal("salamander", 3, 5) ],
+    warps: [
+      { x: 7, y: 11, to: "forestSouth", tx: 7, ty: 1, dir: "down" },
+      { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
   forest: {
-    title: "Der Zauberwald",
+    title: "Am Drachenberg", forest: true,
     map: [
       "RRRRRRRRRRRRRRRR",
       "YYYRRRRRCRRRRYYY",
@@ -192,10 +302,10 @@ const SCENES = {
           ? { lines: [`Du bist mit Funki befreundet? Wie toll, ${hero()}!`, "Jetzt traue ich mich auch mal, ihn zu besuchen."] }
           : { lines: [`Hallo, ${hero()}! Ich bin Flocke, der Fuchs.`, "Siehst du die Höhle da oben im Berg? Dort wohnt Drache Funki.", "Er ist gar nicht gefährlich. Aber er liebt knifflige Rätsel. Viel Glück!"] } },
     ],
-    signs: { "8,10": "Nach oben: Drachenhöhle.  Nach unten: Sonnendorf." },
+    signs: { "8,10": "Nach oben: Drachenhöhle.  Nach unten: zurück nach Gföhl." },
     warps: [
       { x: 8, y: 1, to: "lair", tx: 7, ty: 10, dir: "up" },
-      { x: 7, y: 11, to: "village", tx: 7, ty: 1, dir: "down" },
+      { x: 7, y: 11, to: "forestMid", tx: 7, ty: 1, dir: "down" },
     ],
   },
   lair: {
@@ -510,6 +620,28 @@ function sparkle(x, y, n) {
       life: 1.2, max: 1.2, rot: 0, vr: 3, color: ["#ffd84a", "#ffffff", "#ff9ecb"][i % 3], size: 5 + Math.random() * 4 });
 }
 
+// Animals take a slow step now and then, staying within 2 tiles of where they started,
+// off the paths and away from exits, so they never block Shark's way.
+function updateWildlife(dt) {
+  const sc = SCENES[state.scene];
+  if (!sc || !sc.npcs) return;
+  for (const n of sc.npcs) {
+    if (!n.wander) continue;
+    if (n.hx === undefined) Object.assign(n, { hx: n.x, hy: n.y, fx: n.x, fy: n.y, t: 1, wait: 1 + Math.random() * 3 });
+    if (n.t < 1) { n.t = Math.min(1, n.t + dt * 2); continue; }
+    if (state.dialog || (n.wait -= dt) > 0) continue;
+    n.wait = 1.5 + Math.random() * 3.5;
+    const d = pick(Object.keys(DIRS)), [dx, dy] = DIRS[d], nx = n.x + dx, ny = n.y + dy;
+    n.dir = d;
+    const t = tileAt(nx, ny);
+    if (Math.abs(nx - n.hx) > 2 || Math.abs(ny - n.hy) > 2) continue;
+    if (t === null || SOLID.has(t) || t === "P" || t === "D" || t === "W") continue;
+    if (sc.warps.some(w => w.x === nx && w.y === ny) || npcAt(nx, ny)) continue;
+    if ((nx === player.x && ny === player.y) || (nx === player.fromX && ny === player.fromY)) continue;
+    Object.assign(n, { fx: n.x, fy: n.y, x: nx, y: ny, t: 0 });
+  }
+}
+
 function updateParticles(dt) {
   for (const p of state.particles) {
     p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt;
@@ -604,6 +736,7 @@ function update(dt) {
   }
   if (fade.active) return;
   if (state.intro) { state.intro = false; startIntro(); }
+  updateWildlife(dt);
   if (state.puzzle) return updatePuzzle(dt);
   if (state.celebrate && state.celebrate.t > 1.5 && input.pressed.has("action")) { state.celebrate = null; return; }
 
@@ -677,7 +810,7 @@ const ease = h => h < .5 ? 2 * h * h : 1 - Math.pow(-2 * h + 2, 2) / 2;
    12. TILE ART
    ===================================================================== */
 function drawGrass(px, py, x, y) {
-  const forest = state.scene === "forest";
+  const forest = !!(SCENES[state.scene] && SCENES[state.scene].forest);
   ctx.fillStyle = forest ? "#6aa843" : PAL.grass; ctx.fillRect(px, py, TILE, TILE);
   ctx.strokeStyle = forest ? "#538a33" : PAL.grassDark; ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) {
@@ -810,6 +943,108 @@ function drawCabin(px, py) {     // Shark's home: a cosy log cabin, door under t
   ctx.beginPath(); ctx.rect(px + 15, py + 73, 26, 6); fillStroke(PAL.woodDark, 1.5);
   for (const [fx, c] of [[19, "#ff6fa3"], [26, "#ffd84a"], [33, "#ffffff"]]) dot(px + fx, py + 72, 2.8, c);
 }
+function drawCobble(px, py, x, y) {
+  ctx.fillStyle = "#ddd0b8"; ctx.fillRect(px, py, TILE, TILE);
+  ctx.strokeStyle = "#c2b293"; ctx.lineWidth = 1.5;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+    const sx = px + 8 + c * 16 + (r % 2) * 8, sy = py + 6 + r * 12;
+    ctx.beginPath(); ctx.ellipse(sx, sy, 6 + hash(x * 3 + c, y * 4 + r) * 1.5, 4.5, 0, 0, TAU); ctx.stroke();
+  }
+}
+
+function drawBarn(px, py) {   // red barn, joined to the cabin on its left by a short log wall
+  shadow(px + 50, py + 92, 44, 6);
+  ctx.beginPath(); ctx.rect(px - 10, py + 52, 22, 40); fillStroke("#a8693a", 2.5);
+  ctx.beginPath(); ctx.rect(px + 8, py + 44, 82, 48); fillStroke("#b8432f", 3);
+  ctx.strokeStyle = "#9a3626"; ctx.lineWidth = 1.5;
+  for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(px + 8 + i * 10.25, py + 45); ctx.lineTo(px + 8 + i * 10.25, py + 91); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(px + 2, py + 48); ctx.lineTo(px + 14, py + 24); ctx.lineTo(px + 49, py + 10);
+  ctx.lineTo(px + 84, py + 24); ctx.lineTo(px + 96, py + 48); ctx.closePath(); fillStroke("#6e4a3a", 3);
+  ctx.beginPath(); ctx.rect(px + 40, py + 24, 18, 15); fillStroke("#3a2418", 2);          // hay loft
+  ctx.fillStyle = "#f2c94c"; ctx.beginPath(); ctx.moveTo(px + 41, py + 38); ctx.quadraticCurveTo(px + 49, py + 28, px + 57, py + 38); ctx.fill();
+  ctx.beginPath(); ctx.rect(px + 31, py + 58, 36, 34); fillStroke("#d65a42", 2.5);         // big double door
+  ctx.strokeStyle = "#fff6e0"; ctx.lineWidth = 3;
+  ctx.strokeRect(px + 33, py + 60, 32, 30);
+  ctx.beginPath(); ctx.moveTo(px + 33, py + 60); ctx.lineTo(px + 65, py + 90); ctx.moveTo(px + 65, py + 60); ctx.lineTo(px + 33, py + 90);
+  ctx.moveTo(px + 49, py + 60); ctx.lineTo(px + 49, py + 90); ctx.stroke();
+}
+
+function drawPool(px, py, w, h) {   // little garden pool with a rubber duck
+  const W = w * TILE, H = h * TILE;
+  rr(px + 3, py + 5, W - 6, H - 10, 16); fillStroke("#e8e2d6", 3);
+  rr(px + 11, py + 13, W - 22, H - 26, 10); fillStroke("#58c4ee", 2);
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const wx = px + 24 + i * 22 + Math.sin(time * 1.5 + i) * 4, wy = py + 30 + (i % 2) * 30;
+    ctx.beginPath(); ctx.arc(wx, wy, 6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  }
+  ctx.strokeStyle = "#8d8d96"; ctx.lineWidth = 2.5;   // ladder
+  ctx.beginPath(); ctx.moveTo(px + W - 26, py + 6); ctx.lineTo(px + W - 26, py + 28); ctx.moveTo(px + W - 16, py + 6); ctx.lineTo(px + W - 16, py + 28);
+  for (const ly of [12, 19, 26]) { ctx.moveTo(px + W - 26, py + ly); ctx.lineTo(px + W - 16, py + ly); }
+  ctx.stroke();
+  const dx = px + W / 2 + Math.sin(time * 0.5) * (W / 2 - 30), dy = py + H / 2 + 6 + Math.sin(time * 2) * 1.5;
+  ell(dx, dy, 8, 5.5, "#ffd84a", 2); circ(dx + 6, dy - 6, 4.5, "#ffd84a", 2);
+  ctx.beginPath(); ctx.moveTo(dx + 10, dy - 6); ctx.lineTo(dx + 15, dy - 5); ctx.lineTo(dx + 10, dy - 3.5); ctx.closePath(); ctx.fillStyle = "#ff8a3c"; ctx.fill();
+  dot(dx + 7, dy - 7, 1.1, PAL.ink);
+}
+
+function drawGarden(px, py, w, h) {   // fenced vegetable garden with carrots, lettuce and a sunflower
+  const W = w * TILE, H = h * TILE;
+  rr(px + 4, py + 8, W - 8, H - 14, 6); fillStroke("#8a5a32", 2.5);
+  ctx.strokeStyle = "#6e4526"; ctx.lineWidth = 2;
+  for (const ry of [py + 36, py + 66]) { ctx.beginPath(); ctx.moveTo(px + 10, ry); ctx.lineTo(px + W - 10, ry); ctx.stroke(); }
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; px + 18 + i * 22 < px + W - 30; i++) {
+      const x = px + 18 + i * 22, y = py + 28 + r * 30;
+      if ((i + r) % 2) {
+        ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 10); ctx.closePath(); fillStroke("#ff8a3c", 1.5);
+        ctx.strokeStyle = "#3f9a4a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y - 6); ctx.moveTo(x, y); ctx.lineTo(x + 3, y - 6); ctx.moveTo(x, y); ctx.lineTo(x, y - 7); ctx.stroke();
+      } else blob([[x - 3, y + 3, 5], [x + 3, y + 3, 5], [x, y - 1, 5.5]], "#7cc964", 1.8);
+    }
+  const sx = px + W - 20;                           // sunflower
+  ctx.strokeStyle = "#3f9a4a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, py + H - 12); ctx.lineTo(sx, py + 20); ctx.stroke();
+  for (let k = 0; k < 10; k++) ell(sx + Math.cos(k * TAU / 10) * 7, py + 18 + Math.sin(k * TAU / 10) * 7, 4, 2.4, "#ffd84a", 1, k * TAU / 10);
+  circ(sx, py + 18, 5, "#7a4a2a", 1.5);
+  ctx.strokeStyle = PAL.woodDark; ctx.lineWidth = 2.5;  // little fence
+  ctx.beginPath(); ctx.moveTo(px + 2, py + H - 6); ctx.lineTo(px + W - 2, py + H - 6); ctx.moveTo(px + 2, py + H - 13); ctx.lineTo(px + W - 2, py + H - 13); ctx.stroke();
+  for (let fx = px + 4; fx < px + W; fx += 16) { ctx.beginPath(); ctx.rect(fx - 2, py + H - 18, 5, 16); fillStroke("#d9a066", 1.5); }
+}
+
+function drawShop(px, py, w, h, key) {
+  const s = SHOPS[key]; if (!s) return;
+  shadow(px + 48, py + 92, 44, 6);
+  ctx.beginPath(); ctx.rect(px + 6, py + 34, 84, 58); fillStroke(s.wall, 3);
+  ctx.beginPath(); ctx.moveTo(px + 1, py + 38); ctx.lineTo(px + 48, py + 4); ctx.lineTo(px + 95, py + 38); ctx.closePath(); fillStroke(s.roof, 3);
+  rr(px + 8, py + 26, 80, 17, 5); fillStroke(PAL.wood, 2);                   // name board
+  ctx.font = `bold 11px ${UI_FONT}`; ctx.fillStyle = "#fff6e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(s.title, px + 48, py + 35);
+  for (let i = 0; i < 6; i++) {                                              // striped awning
+    ctx.beginPath(); ctx.moveTo(px + 6 + i * 14, py + 46); ctx.lineTo(px + 20 + i * 14, py + 46); ctx.lineTo(px + 20 + i * 14, py + 54);
+    ctx.arc(px + 13 + i * 14, py + 54, 7, 0, Math.PI); ctx.closePath(); fillStroke(i % 2 ? "#ffffff" : s.awning, 1.5);
+  }
+  ctx.beginPath(); ctx.rect(px + 12, py + 64, 34, 22); fillStroke("#cdeeff", 2);   // shop window with goods
+  const goods = { schmiede: ["#9aa7b8", "#c9a24a", "#9aa7b8"], laden: ["#e2433a", "#d9a066", "#ffd84a"], zuckerl: ["#ff6fa3", "#8a5024", "#ffd84a"] }[key];
+  goods.forEach((c, i) => circ(px + 19 + i * 10, py + 78, 4, c, 1.3));
+  rr(px + 54, py + 62, 22, 30, 8); fillStroke(PAL.wood, 2.5);
+  dot(px + 71, py + 78, 2, PAL.gold);
+}
+
+function drawFountain(px, py) {
+  const cx = px + 48, cy = py + 50;
+  shadow(cx, cy + 34, 42, 8);
+  ell(cx, cy + 14, 42, 24, "#cfc6b8", 3);
+  ell(cx, cy + 12, 34, 17, "#58c4ee", 2);
+  ctx.beginPath(); ctx.rect(cx - 5, cy - 16, 10, 28); fillStroke("#cfc6b8", 2);
+  ell(cx, cy - 16, 15, 6, "#cfc6b8", 2.5);
+  for (let i = 0; i < 6; i++) {                     // splashing water drops
+    const p = (time * 0.9 + i / 6) % 1, a = i / 6 * TAU;
+    dot(cx + Math.cos(a) * p * 26, cy - 22 + p * 34 - Math.sin(p * Math.PI) * 18 + Math.sin(a) * p * 6, 2.4, `rgba(150,215,250,${1 - p * 0.6})`);
+  }
+}
+
+const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain]];
+
 function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
   ctx.font = `bold 13px ${UI_FONT}`;
   const hw = Math.max(30, ctx.measureText(text).width / 2 + 10);
@@ -904,6 +1139,7 @@ function drawSign(px, py, x, y) {
 
 const TILE_ART = {
   Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall, N: drawGrass,
+  A: drawGrass, w: drawGrass, v: drawGrass, p: drawCobble, U: drawCobble, X: drawCobble,
   G: drawGrass, F: drawFlowers, P: drawPath, T: drawTree, H: drawGrass,
   R: (px, py, x, y) => drawRock(px, py, x, y, state.scene === "lair"),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
@@ -916,8 +1152,13 @@ function drawMap(sc) {
     for (let x = 0; x < COLS; x++) TILE_ART[m[y][x]](x * TILE, y * TILE, x, y);
   for (let y = 0; y < ROWS; y++)        // multi-tile structures after the ground
     for (let x = 0; x < COLS; x++)
-      for (const [ch, draw] of [["H", drawHouse], ["K", drawCabin]])
-        if (m[y][x] === ch && m[y][x - 1] !== ch && (y === 0 || m[y - 1][x] !== ch)) draw(x * TILE, y * TILE);
+      for (const [ch, draw] of STRUCTURES)
+        if (m[y][x] === ch && m[y][x - 1] !== ch && (y === 0 || m[y - 1][x] !== ch)) {
+          let w = 1, h = 1;
+          while (m[y][x + w] === ch) w++;
+          while (m[y + h] && m[y + h][x] === ch) h++;
+          draw(x * TILE, y * TILE, w, h, (sc.shops || {})[`${x},${y}`]);
+        }
   for (let y = 0; y < ROWS; y++)        // name signs are wider than a tile, so they go on top too
     for (let x = 0; x < COLS; x++)
       if (m[y][x] === "N") drawNameSign(x * TILE + 24, y * TILE, (sc.signs || {})[`${x},${y}`] || "");
@@ -995,6 +1236,15 @@ const LOOKS = {
   dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair, clean-shaven, with a smile
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#4a2c18", 1.5);
     ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
+  smith:  { robe: "#6b5a4e", apron: "#3a2418", hat(cx, hy) {   // red headscarf
+    ctx.beginPath(); ctx.arc(cx, hy - 1, 11.5, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); fillStroke("#c8413a", 1.5);
+    circ(cx + 11, hy - 4, 2.5, "#c8413a", 1.2); } },
+  grocer: { robe: "#4fa36b", apron: "#fff6e0", hat(cx, hy) {   // straw hat
+    ell(cx, hy - 7, 15, 4, "#e8c46a", 1.8); ctx.beginPath(); ctx.arc(cx, hy - 8, 8, Math.PI, 0); ctx.closePath(); fillStroke("#e8c46a", 1.8);
+    ctx.fillStyle = "#4fa36b"; ctx.fillRect(cx - 8, hy - 11, 16, 3); } },
+  sweets: { robe: "#ff9ecb", apron: "#ffffff", hat(cx, hy) {   // blonde hair with a big pink bow
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8c46a", 1.5);
+    ell(cx - 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, -0.3); ell(cx + 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, 0.3); circ(cx, hy - 13, 2.2, "#ff6fa3", 1.2); } },
   wizard: { robe: "#8a5cc7", hat(cx, hy) { ctx.beginPath(); ctx.moveTo(cx - 14, hy - 6); ctx.lineTo(cx + 4, hy - 34); ctx.lineTo(cx + 14, hy - 6); ctx.closePath(); fillStroke("#6a3fa8", 2); starPath(cx + 1, hy - 17, 4.5, 2); fillStroke(PAL.gold, 1); } },
 };
 
@@ -1041,6 +1291,119 @@ function drawFox(cx, cy, dir) {
     dot(cx + ox + side * 2, hy + 5, 2.2, PAL.ink);
   }
 }
+
+/* ---- Austrian wildlife (side views; face = 1 looks right, -1 looks left) ---- */
+function sideView(cx, cy, face, s, fn) { ctx.save(); ctx.translate(cx, cy); ctx.scale(face * s, s); fn(); ctx.restore(); }
+function fillEllipse(x, y, rx, ry, c, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fillStyle = c; ctx.fill(); }
+
+function drawDeer(cx, cy, face, kind) {
+  const s = kind === "fawn" ? 0.72 : kind === "stag" ? 1.12 : 1;
+  const graze = Math.sin(time * 0.6 + cx * 0.13) > 0.55;
+  sideView(cx, cy + 4 + (1 - s) * 14, face, s, () => {
+    shadow(0, 16, 17, 4);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3;
+    for (const lx of [-10, -5, 6, 11]) { ctx.beginPath(); ctx.moveTo(lx, 3); ctx.lineTo(lx, 16); ctx.stroke(); }
+    ell(0, 0, 15, 9, "#b5733c", 2.5);
+    fillEllipse(0, 5, 10, 3.5, "#e8c79a");
+    dot(-14, -3, 3.2, "#ffffff");
+    if (kind === "fawn") for (const [sx, sy] of [[-6, -3], [-1, -5], [4, -3], [-3, 0], [3, 1]]) dot(sx, sy, 1.6, "#fff6e0");
+    const hx = graze ? 17 : 13, hy = graze ? 7 : -15;
+    ctx.beginPath(); ctx.moveTo(8, -3); ctx.lineTo(hx - 2, hy + 1);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = "#b5733c"; ctx.lineWidth = 5.5; ctx.stroke();
+    ell(hx - 3, hy - 6, 2.6, 5.5, "#b5733c", 2, -0.5);
+    ell(hx, hy, 6.5, 5, "#b5733c", 2.2);
+    ell(hx + 5, hy + 2, 3.5, 3, "#c98a50", 1.8);
+    dot(hx + 7.5, hy + 1.5, 1.6, PAL.ink); dot(hx + 1, hy - 1.5, 1.4, PAL.ink);
+    if (kind === "stag") {   // antlers
+      ctx.strokeStyle = "#6e4a2a"; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(hx - 1, hy - 4); ctx.lineTo(hx - 4, hy - 16); ctx.lineTo(hx - 9, hy - 22);
+      ctx.moveTo(hx - 4, hy - 16); ctx.lineTo(hx + 1, hy - 21); ctx.moveTo(hx - 3, hy - 11); ctx.lineTo(hx - 9, hy - 14);
+      ctx.moveTo(hx + 1, hy - 4); ctx.lineTo(hx + 4, hy - 15); ctx.lineTo(hx + 9, hy - 19); ctx.moveTo(hx + 3, hy - 11); ctx.lineTo(hx + 8, hy - 11);
+      ctx.stroke();
+    }
+  });
+}
+function drawHare(cx, cy, face) {
+  const hop = Math.max(0, Math.sin(time * 3 + cx)) * 2;
+  sideView(cx, cy + 8 - hop, face, 1, () => {
+    shadow(0, 10 + hop, 11, 3);
+    ell(-1, 2, 10, 7, "#a88b6a", 2.2);
+    ell(5, -13, 2.2, 7.5, "#a88b6a", 1.8, 0.15); ell(2, -13, 2.2, 7.5, "#a88b6a", 1.8, -0.25);
+    ell(7, -4, 5.5, 4.5, "#a88b6a", 2);
+    dot(9, -5, 1.4, PAL.ink); dot(12, -3, 1.2, "#e08080");
+    dot(-11, 0, 3, "#ffffff");
+  });
+}
+function drawBoar(cx, cy, face) {
+  sideView(cx, cy + 6, face, 1, () => {
+    shadow(0, 13, 18, 4);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5;
+    for (const lx of [-9, -4, 6, 10]) { ctx.beginPath(); ctx.moveTo(lx, 4); ctx.lineTo(lx, 13); ctx.stroke(); }
+    ell(0, 0, 16, 10, "#5a4334", 2.5);
+    ctx.strokeStyle = "#3a2a20"; ctx.lineWidth = 1.5;
+    for (let i = -10; i <= 6; i += 4) { ctx.beginPath(); ctx.moveTo(i, -9); ctx.lineTo(i + 1, -13); ctx.stroke(); }
+    ell(14, 1, 8, 7, "#5a4334", 2.2);
+    ell(21, 3, 3.5, 3.5, "#c9a08a", 1.8);
+    dot(20.5, 2.5, 0.9, PAL.ink); dot(22, 3.5, 0.9, PAL.ink);
+    ctx.beginPath(); ctx.moveTo(17, 6); ctx.quadraticCurveTo(20, 6, 19, 2); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(12, -12); ctx.lineTo(15, -5); ctx.closePath(); fillStroke("#5a4334", 1.8);
+    dot(15, -1, 1.5, PAL.ink);
+    ctx.beginPath(); ctx.arc(-17, -2, 3, 0, Math.PI * 1.5); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+}
+function drawHedgehog(cx, cy, face) {
+  sideView(cx, cy + 10, face, 1, () => {
+    shadow(0, 6, 13, 3);
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const a = Math.PI + i * Math.PI / 16, r = i % 2 ? 14 : 9.5; ctx.lineTo(Math.cos(a) * r, 4 + Math.sin(a) * r); }
+    ctx.closePath(); fillStroke("#6b4a30", 2);
+    ell(10, 1, 6, 4.5, "#e8c79a", 1.8);
+    dot(15.5, 1, 1.6, PAL.ink); dot(10, -0.5, 1.3, PAL.ink);
+  });
+}
+function drawSquirrel(cx, cy, face) {
+  sideView(cx, cy + 6, face, 1, () => {
+    shadow(0, 12, 10, 3);
+    ell(-9, -6, 7, 13, "#c25a24", 2.4, -0.3);
+    ell(0, 3, 7, 8.5, "#d66a2c", 2.2);
+    fillEllipse(2.5, 5, 3.5, 5, "#f5deb3");
+    ell(4, -9, 5.5, 5, "#d66a2c", 2);
+    ctx.beginPath(); ctx.moveTo(1, -12); ctx.lineTo(1, -19); ctx.lineTo(5, -13); ctx.closePath(); fillStroke("#d66a2c", 1.5);
+    dot(6, -10, 1.4, PAL.ink);
+    circ(8, 0, 3, "#8a5a32", 1.3);
+  });
+}
+function drawOwl(cx, cy) {
+  rr(cx - 13, cy + 6, 26, 14, 4); fillStroke("#8a5a32", 2.5);   // tree stump
+  ell(cx, cy + 6, 13, 4, "#d9a066", 2);
+  const blink = (time + cx) % 5 < 0.15, look = Math.sin(time * 0.4 + cx) * 2;
+  ell(cx, cy - 7, 11, 13, "#8a6a4a", 2.5);
+  fillEllipse(cx, cy - 2, 7, 8, "#d9c0a0");
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(cx + s * 5, cy - 18); ctx.lineTo(cx + s * 10, cy - 25); ctx.lineTo(cx + s * 10, cy - 15); ctx.closePath(); fillStroke("#8a6a4a", 1.6);
+    if (blink) { ctx.beginPath(); ctx.moveTo(cx + s * 4.5 - 3.5, cy - 11); ctx.lineTo(cx + s * 4.5 + 3.5, cy - 11); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke(); }
+    else { circ(cx + s * 4.5, cy - 11, 4.2, "#ffb030", 1.5); dot(cx + s * 4.5 + look, cy - 11, 2, PAL.ink); }
+  }
+  ctx.beginPath(); ctx.moveTo(cx - 2, cy - 7); ctx.lineTo(cx + 2, cy - 7); ctx.lineTo(cx, cy - 3); ctx.closePath(); ctx.fillStyle = "#e0a030"; ctx.fill();
+}
+function drawSalamander(cx, cy, face) {
+  const wig = Math.sin(time * 4 + cx) * 2;
+  sideView(cx, cy + 12, face, 1, () => {
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-15, 2 + wig, -20, -1);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = "#221c1c"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
+    for (const [lx, d] of [[-5, 1], [5, -1]]) { ctx.beginPath(); ctx.moveTo(lx, 1); ctx.lineTo(lx + d * 3, 6); ctx.stroke(); }
+    ell(0, 0, 10, 3.8, "#221c1c", 1.5);
+    ell(11, -0.5, 4.5, 3.6, "#221c1c", 1.5);
+    for (const [sx, sy] of [[-6, -1], [-1, 1], [4, -1.5], [11, -1.8], [-14, 1]]) dot(sx, sy, 1.7, "#ffd23a");
+    dot(12.5, -1.6, 0.9, "#ffffff");
+  });
+}
+const ANIMAL_ART = {
+  stag: (x, y, f) => drawDeer(x, y, f, "stag"), doe: (x, y, f) => drawDeer(x, y, f, "doe"), fawn: (x, y, f) => drawDeer(x, y, f, "fawn"),
+  hare: drawHare, boar: drawBoar, hedgehog: drawHedgehog, squirrel: drawSquirrel, owl: (x, y) => drawOwl(x, y), salamander: drawSalamander,
+};
 
 function drawDragon(cx, cy) {
   const happy = state.dragonFriend;
@@ -1321,17 +1684,24 @@ function drawTitle() {
    ===================================================================== */
 function drawWorld(sc, withPlayer) {
   drawMap(sc);
-  const drawables = sc.npcs.map(n => ({ y: n.y + (n.h || 1) - 1, draw: () =>
-    n.look === "dragon" ? drawDragon((n.x + 1) * TILE, (n.y + 1) * TILE)
-    : n.look === "fox"  ? drawFox(n.x * TILE + 24, n.y * TILE + 24, n.dir || "left")
-                        : drawPerson(n.x * TILE + 24, n.y * TILE + 24, n.look, n.dir || "down") }));
+  const drawables = (sc.npcs || []).map(n => {
+    const t = n.t === undefined ? 1 : n.t;     // wandering animals glide between tiles
+    const nx = n.fx === undefined ? n.x : n.fx + (n.x - n.fx) * t;
+    const ny = n.fy === undefined ? n.y : n.fy + (n.y - n.fy) * t;
+    if (n.dir === "left") n.face = -1; else if (n.dir === "right") n.face = 1;
+    return { y: ny + (n.h || 1) - 1, draw: () =>
+      n.look === "dragon" ? drawDragon((n.x + 1) * TILE, (n.y + 1) * TILE)
+      : n.look === "fox"  ? drawFox(nx * TILE + 24, ny * TILE + 24, n.dir || "left")
+      : n.animal          ? ANIMAL_ART[n.look](nx * TILE + 24, ny * TILE + 24, n.face || 1)
+                          : drawPerson(nx * TILE + 24, ny * TILE + 24, n.look, n.dir || "down") };
+  });
   if (withPlayer) {
     const px = player.fromX + (player.x - player.fromX) * player.t;
     const py = player.fromY + (player.y - player.fromY) * player.t;
     drawables.push({ y: py, draw: () => drawKnight(px * TILE + 24, py * TILE + 24, player.dir, player.anim, player.moving) });
   }
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
-  if (state.scene === "forest") drawFireflies();
+  if (sc.forest) drawFireflies();
 }
 
 function drawFireflies() {   // little glowing dots drifting through the forest
