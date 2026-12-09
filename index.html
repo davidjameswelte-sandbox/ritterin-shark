@@ -103,8 +103,9 @@ const sfx = (() => {
            W water  B bridge   S wall  D gate  H house (2x2 block)
            L cave floor  Q gold pile  E cave exit
            Y pine tree  b berry bush  O mushrooms  Z signpost
+           K wooden cabin (2x2 block)  V well  M market stall
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M"]);
 const hero = () => CONFIG.heroName;
 
 const SCENES = {
@@ -116,13 +117,13 @@ const SCENES = {
       "TTGGGGGPGGGGGTTT",
       "TGGFGGGPGGGFGGTT",
       "SSSSSSSDSSSSSSSS",
-      "GGGGGGGPGGGGGGGT",
-      "GFGGGGGPPPPPGGGT",
+      "GHHGGGGPGGGGGMGT",
+      "GHHGVGGPPPPPGGGT",
       "WWWWWWWWWWWBWWWW",
       "GGGGGGGGGGGPGGGG",
-      "GHHGGFGPPPPPGGFG",
-      "GHHPPPPPGGGGGGGT",
-      "TTTTTTTTTTTTTTTT",
+      "GHHGGFGPPPPPGHHG",
+      "GHHPPPPPGGGGGHHT",
+      "TTTTTTTPTTTTTTTT",
     ],
     npcs: [
       { x: 3, y: 9, name: "Bäckerin Berta", look: "baker", color: "#e08a3c",
@@ -134,7 +135,38 @@ const SCENES = {
           ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor liegt der Zauberwald. Und hinter dem Wald, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
           : { lines: ["Dieses Tor ist mit einem Zahlenzauber verschlossen.", "Stell dich vor das Tor und drück die Leertaste. Wenn du richtig rechnest, geht es auf!"] } },
     ],
-    warps: [ { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" } ],
+    warps: [
+      { x: 7, y: 0, to: "forest", tx: 7, ty: 10, dir: "up" },
+      { x: 7, y: 11, to: "home", tx: 7, ty: 1, dir: "down" },
+    ],
+  },
+  home: {
+    title: "Zuhause",
+    map: [
+      "TTYTTTTPTTTYTTTT",
+      "TYTGGGGPGGGGTTYT",
+      "TTGFGGGPGGGGFGTT",
+      "TGGGGGGPKKGGGGbT",
+      "TbGGFGGPKKGOGGGT",
+      "TGGGGGGPPPGGGFGT",
+      "TTGOGGGGGGFGGGTT",
+      "TGGGFGGGGGGGGGGT",
+      "TYGGGGbGGGOGGGYT",
+      "TTGGFGGGGGGGFGTT",
+      "TTTYGGGGGGGGGTTT",
+      "TTTTTTYTTTTTTTTT",
+    ],
+    npcs: [
+      { x: 10, y: 4, name: "Papa", look: "dad", color: "#5b8c3a",
+        talk: () => state.dragonFriend
+          ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen."] }
+          : { lines: ["Pass gut auf dich auf, kleine Ritterin.", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!"] } },
+      { x: 10, y: 5, name: "Mama", look: "mom", color: "#d0569a",
+        talk: () => state.dragonFriend
+          ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`] }
+          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt ins Dorf.`, "Und komm pünktlich zum Abendessen heim!"] } },
+    ],
+    warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
   },
   forest: {
     title: "Der Zauberwald",
@@ -420,6 +452,17 @@ function openDialog(npc, talk = npc.talk()) {
   state.dialog = { name: npc.name, color: npc.color, lines: talk.lines, then: talk.then, i: 0, chars: 0, wrapped: null };
 }
 
+// Opening scene: Mama and Papa send Shark off on her adventure
+function startIntro() {
+  const [papa, mama] = SCENES.home.npcs;
+  openDialog(mama, {
+    lines: ["Guten Morgen, mein Schatz!", "Heute ist ein großer Tag: dein erstes Abenteuer als Ritterin!"],
+    then: () => openDialog(papa, {
+      lines: [`Wir sind so stolz auf dich, ${hero()}.`, "Hab ein schönes Abenteuer! Folge dem Weg nach Norden. Und komm zum Abendessen wieder heim."],
+    }),
+  });
+}
+
 function openPuzzle(p) {
   state.puzzle = Object.assign(p, { input: "", tries: 0, showHint: false, hintT: 0, shake: 0, solvedT: null, wrapped: null });
 }
@@ -547,10 +590,14 @@ function update(dt) {
   if (state.celebrate && (state.celebrate.t += dt) > 8) state.celebrate = null;
 
   if (state.scene === "title") {
-    if (input.pressed.has("action") && !fade.active) { sfx.select(); transitionTo(() => loadScene("village", 5, 10, "up")); }
+    if (input.pressed.has("action") && !fade.active) {
+      sfx.select();
+      transitionTo(() => { loadScene("home", 9, 5, "right"); state.intro = true; });
+    }
     return;
   }
   if (fade.active) return;
+  if (state.intro) { state.intro = false; startIntro(); }
   if (state.puzzle) return updatePuzzle(dt);
   if (state.celebrate && state.celebrate.t > 1.5 && input.pressed.has("action")) { state.celebrate = null; return; }
 
@@ -718,10 +765,11 @@ function drawGate(px, py, x, y) {
   ctx.fillText("?", px + 24, py + 30);
 }
 function drawHouse(px, py) {
+  const roof = ["#d9534f", "#4a7fc9", "#e08a3c"][(px / TILE + py / TILE) % 3];
   shadow(px + 48, py + 90, 44, 7);
   ctx.beginPath(); ctx.rect(px + 10, py + 40, 76, 50); fillStroke(PAL.wall, 3);
   ctx.beginPath(); ctx.rect(px + 64, py + 6, 10, 22); fillStroke("#b5534a");
-  ctx.beginPath(); ctx.moveTo(px + 2, py + 46); ctx.lineTo(px + 48, py + 8); ctx.lineTo(px + 94, py + 46); ctx.closePath(); fillStroke(PAL.roof, 3);
+  ctx.beginPath(); ctx.moveTo(px + 2, py + 46); ctx.lineTo(px + 48, py + 8); ctx.lineTo(px + 94, py + 46); ctx.closePath(); fillStroke(roof, 3);
   rr(px + 40, py + 60, 16, 30, 7); fillStroke(PAL.wood);
   dot(px + 52, py + 76, 1.8, PAL.gold);
   for (const wx of [18, 64]) {
@@ -730,6 +778,52 @@ function drawHouse(px, py) {
     ctx.beginPath(); ctx.moveTo(px + wx + 7, py + 56); ctx.lineTo(px + wx + 7, py + 70); ctx.moveTo(px + wx, py + 63); ctx.lineTo(px + wx + 14, py + 63); ctx.stroke();
     ctx.beginPath(); ctx.rect(px + wx - 2, py + 71, 18, 5); fillStroke(PAL.woodDark, 1.5);
     dot(px + wx + 3, py + 70, 2.4, "#ff6fa3"); dot(px + wx + 10, py + 70, 2.4, "#ffd84a");
+  }
+}
+function drawCabin(px, py) {     // Shark's home: a cosy log cabin, door under the right half
+  shadow(px + 48, py + 92, 46, 7);
+  ctx.beginPath(); ctx.rect(px + 64, py + 2, 11, 24); fillStroke("#8d8d96");
+  for (let i = 0; i < 3; i++) {    // chimney smoke
+    const p = (time * 0.5 + i / 3) % 1;
+    dot(px + 70 + Math.sin(p * 6 + i) * 4, py - p * 34, 4 + p * 6, `rgba(235,235,240,${0.7 * (1 - p)})`);
+  }
+  ctx.beginPath(); ctx.rect(px + 6, py + 40, 84, 52); fillStroke("#b9783e", 3);
+  ctx.strokeStyle = "#7f4f24"; ctx.lineWidth = 2;
+  for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 7, py + 40 + i * 10.4); ctx.lineTo(px + 89, py + 40 + i * 10.4); ctx.stroke(); }
+  for (const lx of [6, 90]) for (let i = 0; i < 5; i++) circ(px + lx, py + 45 + i * 10.4, 4, "#d9a066", 1.5);   // log ends
+  ctx.beginPath(); ctx.moveTo(px - 2, py + 46); ctx.lineTo(px + 48, py + 6); ctx.lineTo(px + 98, py + 46); ctx.closePath(); fillStroke("#7a4a2a", 3);
+  ctx.strokeStyle = "#5e361d"; ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { const y = py + 6 + i * 10; const hw = (y - py - 6) * 1.25; ctx.beginPath(); ctx.moveTo(px + 48 - hw, y); ctx.lineTo(px + 48 + hw, y); ctx.stroke(); }
+  circ(px + 48, py + 30, 7, "#ffe9a8", 2);   // round attic window
+  rr(px + 63, py + 58, 18, 34, 8); fillStroke("#8a5024", 2.5);
+  dot(px + 77, py + 76, 2, PAL.gold);
+  heartPath(px + 72, py + 63, 8); fillStroke("#ff6f91", 1.2);
+  ctx.beginPath(); ctx.rect(px + 18, py + 56, 20, 16); fillStroke("#ffe9a8");   // warm lit window
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(px + 28, py + 56); ctx.lineTo(px + 28, py + 72); ctx.moveTo(px + 18, py + 64); ctx.lineTo(px + 38, py + 64); ctx.stroke();
+  ctx.beginPath(); ctx.rect(px + 15, py + 73, 26, 6); fillStroke(PAL.woodDark, 1.5);
+  for (const [fx, c] of [[19, "#ff6fa3"], [26, "#ffd84a"], [33, "#ffffff"]]) dot(px + fx, py + 72, 2.8, c);
+}
+function drawWell(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 42, 18, 5);
+  ctx.beginPath(); ctx.rect(px + 9, py + 6, 4, 26); fillStroke(PAL.woodDark, 1.5);
+  ctx.beginPath(); ctx.rect(px + 35, py + 6, 4, 26); fillStroke(PAL.woodDark, 1.5);
+  ctx.beginPath(); ctx.moveTo(px + 4, py + 10); ctx.lineTo(px + 24, py - 2); ctx.lineTo(px + 44, py + 10); ctx.closePath(); fillStroke(PAL.roof, 2);
+  ctx.beginPath(); ctx.moveTo(px + 24, py + 6); ctx.lineTo(px + 24, py + 20); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.rect(px + 20, py + 18, 8, 7); fillStroke(PAL.wood, 1.5);
+  ell(px + 24, py + 32, 17, 10, "#b8b0a8", 2.5);
+  ell(px + 24, py + 30, 11, 5, "#3e6ea8", 1.5);
+}
+function drawStall(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 43, 20, 4);
+  ctx.beginPath(); ctx.rect(px + 6, py + 26, 36, 16); fillStroke(PAL.wood, 2);
+  for (const [ax, c] of [[12, "#e2433a"], [19, "#e2433a"], [27, "#ffd84a"], [35, "#7cc964"]]) circ(px + ax, py + 25, 3.8, c, 1.4);
+  ctx.beginPath(); ctx.rect(px + 7, py + 10, 3, 16); ctx.rect(px + 38, py + 10, 3, 16); fillStroke(PAL.woodDark, 1.2);
+  for (let i = 0; i < 4; i++) {   // striped awning
+    ctx.beginPath(); ctx.moveTo(px + 2 + i * 11, py + 4); ctx.lineTo(px + 13 + i * 11, py + 4); ctx.lineTo(px + 13 + i * 11, py + 13);
+    ctx.arc(px + 7.5 + i * 11, py + 13, 5.5, 0, Math.PI); ctx.closePath(); fillStroke(i % 2 ? "#ffffff" : "#e2433a", 1.5);
   }
 }
 function drawCaveFloor(px, py, x, y) {
@@ -791,7 +885,7 @@ function drawSign(px, py, x, y) {
 }
 
 const TILE_ART = {
-  Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign,
+  Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall,
   G: drawGrass, F: drawFlowers, P: drawPath, T: drawTree, H: drawGrass,
   R: (px, py, x, y) => drawRock(px, py, x, y, state.scene === "lair"),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
@@ -804,7 +898,8 @@ function drawMap(sc) {
     for (let x = 0; x < COLS; x++) TILE_ART[m[y][x]](x * TILE, y * TILE, x, y);
   for (let y = 0; y < ROWS; y++)        // multi-tile structures after the ground
     for (let x = 0; x < COLS; x++)
-      if (m[y][x] === "H" && m[y][x - 1] !== "H" && (y === 0 || m[y - 1][x] !== "H")) drawHouse(x * TILE, y * TILE);
+      for (const [ch, draw] of [["H", drawHouse], ["K", drawCabin]])
+        if (m[y][x] === ch && m[y][x - 1] !== ch && (y === 0 || m[y - 1][x] !== ch)) draw(x * TILE, y * TILE);
 }
 
 /* =====================================================================
@@ -861,6 +956,14 @@ function drawKnight(cx, cy, dir, anim, moving) {
 const LOOKS = {
   baker:  { robe: "#f2f2f2", apron: "#e08a3c", hat(cx, hy) { blob([[cx - 6, hy - 13, 6], [cx + 6, hy - 13, 6], [cx, hy - 16, 7]], "#ffffff", 2); ctx.beginPath(); ctx.rect(cx - 9, hy - 11, 18, 5); fillStroke("#ffffff", 2); } },
   guard:  { robe: "#4a74b5", hat(cx, hy) { ctx.beginPath(); ctx.arc(cx, hy - 2, 12.5, Math.PI, 0); ctx.closePath(); fillStroke(PAL.steel, 2); ell(cx, hy - 16, 3, 6, "#4a74b5", 1.5); } },
+  mom:    { robe: "#d0569a", hat(cx, hy) {   // brown hair with a bun and side locks
+    ell(cx - 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5); ell(cx + 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#6b3a1f", 1.5);
+    circ(cx, hy - 13, 5, "#6b3a1f", 1.5); } },
+  dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair and a friendly beard
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#4a2c18", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy + 3, 9, 0.25, Math.PI - 0.25); ctx.closePath(); ctx.fillStyle = "#4a2c18"; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, hy + 5.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.skin; ctx.lineWidth = 1.6; ctx.stroke(); } },
   wizard: { robe: "#8a5cc7", hat(cx, hy) { ctx.beginPath(); ctx.moveTo(cx - 14, hy - 6); ctx.lineTo(cx + 4, hy - 34); ctx.lineTo(cx + 14, hy - 6); ctx.closePath(); fillStroke("#6a3fa8", 2); starPath(cx + 1, hy - 17, 4.5, 2); fillStroke(PAL.gold, 1); } },
 };
 

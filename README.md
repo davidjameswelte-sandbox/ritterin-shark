@@ -1,6 +1,7 @@
 # Ritterin Shark und die drei Drachenrätsel
 
-A small top-down browser adventure (German) for a second grader: explore the village,
+A small top-down browser adventure (German) for a second grader: start at home, where
+Mama and Papa send Shark off on her adventure, follow the path north to explore the village,
 talk to the villagers, open the number-spell gate, walk through the enchanted forest
 (Zauberwald) past Flocke the fox, and befriend Funki the dragon in his cave by
 solving three riddles. The math practises ten-bridging, place value and part-whole thinking
