@@ -104,8 +104,9 @@ const sfx = (() => {
            L cave floor  Q gold pile  E cave exit
            Y pine tree  b berry bush  O mushrooms  Z signpost
            K wooden cabin (2x2 block)  V well  M market stall
+           N name sign (text comes from the scene's `signs`)
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N"]);
 const hero = () => CONFIG.heroName;
 
 const SCENES = {
@@ -146,7 +147,7 @@ const SCENES = {
       "TTYTTTTPTTTYTTTT",
       "TYTGGGGPGGGGTTYT",
       "TTGFGGGPGGGGFGTT",
-      "TGGGGGGPKKGGGGbT",
+      "TGGGGNGPKKGGGGbT",
       "TbGGFGGPKKGOGGGT",
       "TGGGGGGPPPGGGFGT",
       "TTGOGGGGGGFGGGTT",
@@ -166,6 +167,7 @@ const SCENES = {
           ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`] }
           : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt ins Dorf.`, "Und komm pünktlich zum Abendessen heim!"] } },
     ],
+    signs: { "5,3": "Litschgraben" },
     warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
   },
   forest: {
@@ -539,7 +541,11 @@ function handleAction() {
   const npc = npcAt(fx, fy);
   if (npc) { sfx.select(); return openDialog(npc); }
   const sign = scene().signs && scene().signs[`${fx},${fy}`];
-  if (sign) { sfx.select(); return openDialog({ name: "Wegweiser", color: PAL.woodDark, look: "sign" }, { lines: [sign] }); }
+  if (sign) {
+    sfx.select();
+    const name = tileAt(fx, fy) === "N" ? "Schild" : "Wegweiser";
+    return openDialog({ name, color: PAL.woodDark, look: "sign" }, { lines: [sign] });
+  }
   if (tileAt(fx, fy) === "D" && !state.gateOpen) { sfx.select(); openPuzzle(makeGatePuzzle()); }
 }
 
@@ -804,6 +810,18 @@ function drawCabin(px, py) {     // Shark's home: a cosy log cabin, door under t
   ctx.beginPath(); ctx.rect(px + 15, py + 73, 26, 6); fillStroke(PAL.woodDark, 1.5);
   for (const [fx, c] of [[19, "#ff6fa3"], [26, "#ffd84a"], [33, "#ffffff"]]) dot(px + fx, py + 72, 2.8, c);
 }
+function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
+  ctx.font = `bold 13px ${UI_FONT}`;
+  const hw = Math.max(30, ctx.measureText(text).width / 2 + 10);
+  shadow(cx, py + 43, hw * 0.7, 4);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(cx + s * (hw - 12) - 3, py + 22, 6, 21); fillStroke(PAL.woodDark, 2); }
+  rr(cx - hw, py + 6, hw * 2, 22, 6); fillStroke(PAL.wood, 2.5);
+  ctx.strokeStyle = PAL.woodDark; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx - hw + 4, py + 11); ctx.lineTo(cx + hw - 4, py + 11); ctx.stroke();
+  ctx.fillStyle = "#fff6e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, cx, py + 18);
+  dot(cx - hw + 6, py + 22, 1.5, PAL.woodDark); dot(cx + hw - 6, py + 22, 1.5, PAL.woodDark);
+}
 function drawWell(px, py, x, y) {
   drawGrass(px, py, x, y);
   shadow(px + 24, py + 42, 18, 5);
@@ -885,7 +903,7 @@ function drawSign(px, py, x, y) {
 }
 
 const TILE_ART = {
-  Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall,
+  Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall, N: drawGrass,
   G: drawGrass, F: drawFlowers, P: drawPath, T: drawTree, H: drawGrass,
   R: (px, py, x, y) => drawRock(px, py, x, y, state.scene === "lair"),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
@@ -900,6 +918,9 @@ function drawMap(sc) {
     for (let x = 0; x < COLS; x++)
       for (const [ch, draw] of [["H", drawHouse], ["K", drawCabin]])
         if (m[y][x] === ch && m[y][x - 1] !== ch && (y === 0 || m[y - 1][x] !== ch)) draw(x * TILE, y * TILE);
+  for (let y = 0; y < ROWS; y++)        // name signs are wider than a tile, so they go on top too
+    for (let x = 0; x < COLS; x++)
+      if (m[y][x] === "N") drawNameSign(x * TILE + 24, y * TILE, (sc.signs || {})[`${x},${y}`] || "");
 }
 
 /* =====================================================================
@@ -911,7 +932,18 @@ function drawShield(x, y, s) {
   ctx.moveTo(-9, -10); ctx.lineTo(9, -10); ctx.lineTo(9, 0);
   ctx.quadraticCurveTo(9, 9, 0, 13); ctx.quadraticCurveTo(-9, 9, -9, 0); ctx.closePath();
   fillStroke(PAL.shield, 2.5);
-  starPath(0, 0, 6, 2.6); fillStroke(PAL.gold, 1.2);
+  // little gold shark emblem, swimming right
+  ctx.beginPath();
+  ctx.moveTo(6.5, 1);                                  // nose
+  ctx.quadraticCurveTo(5, -2.4, 2.5, -2.3);            // front of the back
+  ctx.lineTo(0.5, -6.5); ctx.lineTo(-1, -2.4);         // dorsal fin
+  ctx.quadraticCurveTo(-4, -2, -5, 0);                 // towards the tail
+  ctx.lineTo(-8, -3.5); ctx.lineTo(-7, 1); ctx.lineTo(-8, 5); ctx.lineTo(-5, 1.6);   // tail fin
+  ctx.quadraticCurveTo(-1, 4.4, 3, 3.2);               // belly
+  ctx.quadraticCurveTo(5.5, 2.6, 6.5, 1);
+  ctx.closePath();
+  fillStroke(PAL.gold, 1);
+  dot(3.6, -0.2, 0.8, PAL.ink);                        // eye
   ctx.restore();
 }
 
@@ -960,10 +992,9 @@ const LOOKS = {
     ell(cx - 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5); ell(cx + 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5);
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#6b3a1f", 1.5);
     circ(cx, hy - 13, 5, "#6b3a1f", 1.5); } },
-  dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair and a friendly beard
+  dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair, clean-shaven, with a smile
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#4a2c18", 1.5);
-    ctx.beginPath(); ctx.arc(cx, hy + 3, 9, 0.25, Math.PI - 0.25); ctx.closePath(); ctx.fillStyle = "#4a2c18"; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, hy + 5.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.skin; ctx.lineWidth = 1.6; ctx.stroke(); } },
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
   wizard: { robe: "#8a5cc7", hat(cx, hy) { ctx.beginPath(); ctx.moveTo(cx - 14, hy - 6); ctx.lineTo(cx + 4, hy - 34); ctx.lineTo(cx + 14, hy - 6); ctx.closePath(); fillStroke("#6a3fa8", 2); starPath(cx + 1, hy - 17, 4.5, 2); fillStroke(PAL.gold, 1); } },
 };
 
