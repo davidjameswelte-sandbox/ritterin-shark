@@ -36,11 +36,29 @@ Open `index.html` in any modern browser. No install or internet connection neede
 - Space / Enter: talk, continue
 - In puzzles: type the number, Enter to check, Backspace to fix, Esc to leave
 
+## Save slots
+
+After the title screen there are three save slots. A new game asks for a name (at most 9
+characters) and a picture from the game's own art; the hero is still called Shark. Each slot
+shows the name, area, coins found and how much of the game is done. To delete a game, press →
+to reach the bin, then confirm.
+
+The game saves itself when Shark enters an area, finds a coin, opens the gate, solves a riddle
+or buys something. Loading puts her back where she came into that area. To switch games,
+reload the page.
+
+The percentage counts every coin, area and riddle (the gate's sum and the dragon's three) as one
+point each. New coins and areas in `SCENES` count automatically; for new riddles, update
+`RIDDLES_IN_WORLD` and `progressOf`.
+
+Saves live in the browser's `localStorage`, so they stay on that computer and in that browser,
+and clearing the browser's site data deletes them.
+
 ## Tweak
 
 The `CONFIG` block at the top of `index.html` sets the hero's name, tunic and hair colour,
 walking speed, and whether sound is on. The maps live in `SCENES`.
 
-Every time the game is opened, the gate gets a new sum and the dragon picks three of four
+In every new game, the gate gets a new sum and the dragon picks three of four
 riddle kinds (place value, part-whole, subtraction across ten, addition across ten) in random
 order, each with new numbers and a random story. Add stories or kinds in `RIDDLE_KINDS`.
