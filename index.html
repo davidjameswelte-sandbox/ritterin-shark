@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ritterin Shark</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #2b1d14; }
+  html, body { margin: 0; height: 100%; background: #2b1d14; touch-action: none; overscroll-behavior: none;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas {
     display: block;
@@ -13,6 +14,7 @@
     aspect-ratio: 4 / 3;
     border-radius: 14px;
     box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    cursor: pointer;
   }
 </style>
 </head>
@@ -81,6 +83,7 @@ const sfx = (() => {
   }
   return {
     unlock: audio,
+    context: () => ac,        // null until the first tap or key press
     step()    { tone(240, 0.05, { type: "triangle", vol: 0.03 }); },
     bump()    { tone(120, 0.12, { type: "square", vol: 0.04 }); },
     blip()    { tone(520 + Math.random() * 90, 0.04, { type: "square", vol: 0.02 }); },
@@ -94,9 +97,147 @@ const sfx = (() => {
     splash()  { tone(700, 0.25, { vol: 0.1, slide: 0.2 }); tone(300, 0.4, { type: "triangle", vol: 0.1, delay: 0.1, slide: 0.4 }); },
     hop()     { tone(420, 0.16, { type: "triangle", vol: 0.09, slide: 1.7 }); },
     moo()     { tone(150, 0.7, { type: "sawtooth", vol: 0.05, slide: 0.75 }); },
+    eagle()   { [0, 0.5].forEach(d => tone(2100, 0.42, { type: "triangle", vol: 0.03, delay: d, slide: 0.62 })); },
     roar()    { tone(95, 0.55, { type: "sawtooth", vol: 0.06, slide: 1.7 }); },
     fanfare() { [[523, 0], [523, .13], [523, .26], [659, .4], [784, .65], [659, .85], [784, .98], [1047, 1.15]]
                   .forEach(([f, d]) => tone(f, 0.32, { type: "square", vol: 0.05, delay: d })); },
+  };
+})();
+
+/* =====================================================================
+   2b. MUSIC — composed for this game and played live, no files needed
+   Tunes are written as "note length" pairs; "-" is a rest. The opening counts in
+   sixteenths (16 per bar), the game tune in eighths (8 per bar).
+   ===================================================================== */
+const TUNES = {
+  title: { bpm: 108, perBeat: 4, perBar: 16, vol: 0.8, parts: [
+    { chords: ["C", "C", "F", "G"], melody: "G4 3 G4 1 C5 6 G4 2 C5 2 E5 2  G5 10 E5 2 C5 2 E5 2  F5 3 F5 1 F5 4 A5 4 G5 2 F5 2  G5 12 - 2 G4 2" },
+    { chords: ["C", "F", "G", "C"], melody: "C5 3 C5 1 E5 4 G5 4 C6 4  A5 8 F5 4 A5 4  G5 4 D5 4 D5 3 E5 1 F5 2 D5 2  C5 3 C5 1 C5 2 C5 2 C5 6 - 2" },
+    { chords: ["Am", "F", "Dm", "G"], melody: "E5 6 D5 2 C5 4 A4 4  C5 6 B4 2 A4 4 F4 4  D5 6 E5 2 F5 4 A5 4  G5 8 G5 2 G4 2 G4 2 G4 2" },
+  ] },
+  game: { bpm: 84, perBeat: 2, perBar: 8, vol: 0.55, parts: [
+    { chords: ["G", "C", "G", "D"], melody: "B4 2 D5 2 G5 3 E5 1  E5 2 G5 2 E5 4  D5 2 B4 2 D5 3 B4 1  A4 6 - 2" },
+    { chords: ["G", "C", "D", "G"], melody: "B4 2 D5 2 G5 3 E5 1  E5 2 C5 2 E5 4  D5 2 A4 2 B4 2 C5 2  B4 6 - 2" },
+    { chords: ["Em", "C", "G", "D"], melody: "G5 3 F#5 1 E5 4  E5 2 D5 2 C5 4  B4 2 D5 2 G5 2 D5 2  E5 2 D5 4 - 2" },
+    { chords: ["Em", "Am", "D", "G"], melody: "E5 2 G5 2 B5 4  A5 2 G5 2 E5 4  D5 2 E5 2 F#5 2 A5 2  G5 6 - 2" },
+    { chords: ["C", "G", "Am", "D"], melody: "- 8  - 4 D5 2 B4 2  C5 4 E5 4  D5 6 - 2" },
+    { chords: ["C", "D", "G", "G"], melody: "E5 4 G5 4  F#5 2 E5 2 D5 4  B4 2 A4 2 G4 4  - 8" },
+  ] },
+};
+const music = (() => {
+  const KEY = "ritterin-shark-musik";
+  const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const midi = n => STEPS[n[0]] + (n[1] === "#" ? 1 : 0) + 12 * (Number(n.at(-1)) + 1);
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  const chordOf = name => { const r = STEPS[name[0]]; return [r, r + (name.endsWith("m") ? 3 : 4), r + 7].map(n => n % 12); };
+  let on = true, noise = null, cur = null;           // cur = { id, bus, part, next } for the tune that is playing
+  try { on = localStorage.getItem(KEY) !== "off"; } catch (e) { /* storage not allowed: music stays on */ }
+
+  function voice(a, out, t, m, dur, { type, vol, attack, cutoff, hold }) {
+    const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = type; o.frequency.value = hz(m);
+    f.type = "lowpass"; f.frequency.setValueAtTime(cutoff * 0.35, t); f.frequency.linearRampToValueAtTime(cutoff, t + attack * 2); f.frequency.exponentialRampToValueAtTime(cutoff * 0.5, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    if (hold) g.gain.setValueAtTime(vol * 0.8, t + Math.max(attack, dur - 0.07));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  function trumpet(a, out, t, m, dur, vol) {          // two slightly different horns, with vibrato on long notes
+    for (const detune of [-5, 5]) {
+      const o = voice(a, out, t, m, dur, { type: "sawtooth", vol, attack: 0.03, cutoff: 2600, hold: true });
+      o.detune.value = detune;
+      if (dur > 0.5) {
+        const l = a.createOscillator(), lg = a.createGain();
+        l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t + 0.25); lg.gain.linearRampToValueAtTime(9, t + 0.5);
+        l.connect(lg).connect(o.detune); l.start(t); l.stop(t + dur + 0.05);
+      }
+    }
+  }
+  const harp = (a, out, t, m, vol) => {
+    voice(a, out, t, m, 1.5, { type: "triangle", vol, attack: 0.006, cutoff: 3200 });
+    voice(a, out, t, m + 12, 0.5, { type: "sine", vol: vol * 0.25, attack: 0.004, cutoff: 5000 });
+  };
+  function timpani(a, out, t, m, vol) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.setValueAtTime(hz(m) * 1.25, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.06);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g).connect(out); o.start(t); o.stop(t + 0.55);
+  }
+  function snare(a, out, t, vol) {
+    if (!noise) { noise = a.createBuffer(1, a.sampleRate * 0.15, a.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noise; f.type = "highpass"; f.frequency.value = 1400;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    s.connect(f).connect(g).connect(out); s.start(t);
+  }
+
+  // Plays four bars starting at time t0 and says how long they last.
+  function schedulePart(a, out, id, i, t0) {
+    const tune = TUNES[id], part = tune.parts[i], unit = 60 / tune.bpm / tune.perBeat, words = part.melody.trim().split(/\s+/);
+    let at = 0;
+    for (let k = 0; k < words.length; k += 2) {
+      const len = Number(words[k + 1]);
+      if (words[k] !== "-") {
+        const m = midi(words[k]), t = t0 + at * unit, dur = len * unit;
+        if (id === "title") {
+          trumpet(a, out, t, m, dur * 0.94, 0.045);
+          const chord = chordOf(part.chords[Math.floor(at / tune.perBar)]);
+          let low = m - 3; while (!chord.includes(low % 12)) low--;             // second trumpet: next chord note below
+          trumpet(a, out, t, low, dur * 0.94, 0.026);
+        } else harp(a, out, t, m, 0.11);
+      }
+      at += len;
+    }
+    const shape = pick([[0, 2, 3, 4, 5, 4, 3, 2], [0, 2, 4, 3, 5, 3, 4, 2], [0, 3, 2, 4, 3, 5, 4, 3]]);   // harp accompaniment varies a little
+    part.chords.forEach((name, bar) => {
+      const root = chordOf(name)[0], t = t0 + bar * tune.perBar * unit, tones = [];
+      if (id === "title") {
+        const bass = 36 + root;
+        for (const b of [0, 8]) voice(a, out, t + b * unit, bass + 12, 7.5 * unit, { type: "sawtooth", vol: 0.05, attack: 0.04, cutoff: 700, hold: true });
+        for (const b of [0, 6, 8]) timpani(a, out, t + b * unit, bass, b === 6 ? 0.1 : 0.2);
+        if (bar === 3) for (let r = 12; r < 16; r++) timpani(a, out, t + r * unit, bass, 0.06 + (r - 12) * 0.035);
+        for (const b of [4, 7, 12, 14, 15]) snare(a, out, t + b * unit, b % 4 ? 0.03 : 0.055);
+      } else {
+        for (let m = 43; tones.length < 6; m++) if (chordOf(name).includes(m % 12) && (tones.length || m % 12 === root)) tones.push(m);
+        shape.forEach((n, e) => harp(a, out, t + e * unit, tones[n], e ? 0.04 : 0.075));
+      }
+    });
+    return part.chords.length * tune.perBar * unit;
+  }
+
+  return {
+    get on() { return on; },
+    get bus() { return cur && cur.bus; },
+    toggle() {
+      on = !on;
+      try { localStorage.setItem(KEY, on ? "on" : "off"); } catch (e) { /* just for this visit then */ }
+    },
+    // Called every frame. Writes the next four bars shortly before they are due, so a hidden tab falls silent by itself.
+    update(id, quiet) {
+      const a = sfx.context(), playing = on && CONFIG.sound;
+      if (!a || a.state !== "running") return;
+      if (cur && (!playing || cur.id !== id)) {       // fade the old tune away
+        const old = cur.bus; cur = null;
+        old.gain.setTargetAtTime(0, a.currentTime, 0.15); setTimeout(() => old.disconnect(), 1500);
+      }
+      if (!playing) return;
+      if (!cur) {
+        const bus = a.createGain(); bus.gain.value = TUNES[id].vol; bus.connect(a.destination);
+        if (id === "game") {                          // soft echo for the harp
+          const d = a.createDelay(), fb = a.createGain(); d.delayTime.value = 0.36; fb.gain.value = 0.25;
+          const wet = a.createGain(); bus.input = a.createGain(); bus.input.connect(bus); bus.input.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(bus); wet.gain.value = 0.3;
+        }
+        cur = { id, bus, out: bus.input || bus, part: 0, next: a.currentTime + (id === "game" ? 1 : 0.1) };
+      }
+      const level = TUNES[id].vol * (quiet ? 0.5 : 1);   // quieter while she is calculating
+      if (cur.level !== level) { cur.level = level; cur.bus.gain.setTargetAtTime(level, a.currentTime, 0.4); }
+      if (cur.next < a.currentTime) cur.next = a.currentTime + 0.1;
+      if (cur.next - a.currentTime < 0.4) {
+        cur.next += schedulePart(a, cur.out, id, cur.part, cur.next);
+        cur.part = (cur.part + 1) % TUNES[id].parts.length;
+      }
+    },
   };
 })();
 
@@ -112,17 +253,21 @@ const sfx = (() => {
            p cobblestones  U shop (2x2, which shop comes from `shops`)  X fountain (2x2)
            J dark crooked tree  k dark mossy wall  j scary iron gate (2 wide, locked for now)
            c cow barn (4x3)  f wooden fence  e wheat  s scarecrow
+           t treasure chest  l cave floor with loose coins  u tunnel behind the dragon (open once they are friends)
+           d rock with diamonds  i boarded-up tunnel end (2 wide, needs a hammer)
+           q stone with the sword in it (the scene's `sword` says where)
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s", "t", "d", "i", "q"]);
 const hero = () => CONFIG.heroName;
 
 /* ---- Shops in Gföhl's market square. Prices are in Taler and all under 10.
-        Each item: [name, price, article]. The article lets the text say "der Ritterumhang". ---- */
+        Each item: [name, price, article]. The article lets the text say "der Ritterumhang".
+        A price of null means sold out. ---- */
 const SHOPS = {
   schmiede: { title: "Schmiede", where: "in der Schmiede", keeper: "Schmied Sepp", look: "smith", x: 2, y: 3,
               wall: "#9a8a7a", roof: "#4f4f5a", awning: "#5b6b8a",
               chat: "Was für ein schöner Schild mit dem Hai! Den hast du von der Freundlichen Burg bekommen, oder?",
-              items: [["Ritterumhang", 9, "der"], ["Haarband", 4, "das"], ["Schildfarbe", 6, "die"]] },
+              items: [["Ritterumhang", 9, "der"], ["Haarband", 4, "das"], ["Schildfarbe", 6, "die"], ["Hammer", null, "der"]] },
   laden:    { title: "Krämerladen", where: "im Krämerladen", keeper: "Krämerin Resi", look: "grocer", x: 6, y: 3,
               wall: "#f3e3c3", roof: "#3f8f5a", awning: "#4fa36b",
               chat: "Im Flussdorf haben sie dir einen ganzen Korb Äpfel geschenkt, hab ich gehört. Die waren sicher lecker!",
@@ -175,7 +320,7 @@ const SCENES = {
       "TTTTTTTPTTTTTTTT",
     ],
     signs: { "8,10": "Gföhl" },
-    coins: [[2, 3], [14, 6]],
+    coins: [[2, 3], [14, 6], [12, 2]],
     npcs: [
       { x: 3, y: 9, name: "Bäckerin Berta", look: "baker", color: "#e08a3c",
         talk: () => ({ lines: [`Guten Morgen, ${hero()}!`, "Bist du nicht die Öffnerin der Brücken? Im Flussdorf erzählen sie immer noch von dir!", "Dank dir konnten die Wagen mit dem Mehl zum Erntefest fahren. Heute gibt es frische Brezeln!", "Über unseren Fluss kommst du übrigens nur über die Brücke."] }) },
@@ -184,7 +329,7 @@ const SCENES = {
       { x: 8, y: 5, name: "Zauberin Willa", look: "wizard", color: "#8a5cc7",
         talk: () => state.gateOpen
           ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor beginnt das Waldviertel. Ganz am Ende des Waldes, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
-          : { lines: ["Dieses Tor ist mit einem Zahlenzauber verschlossen.", "Aber du hast schon drei Tore und drei Brücken mit Rätseln geöffnet. Dieses schaffst du auch!", "Stell dich vor das Tor und drück die Leertaste. Wenn du richtig rechnest, geht es auf!"] } },
+          : { lines: ["Dieses Tor ist mit einem Zahlenzauber verschlossen.", "Aber du hast schon drei Tore und drei Brücken mit Rätseln geöffnet. Dieses schaffst du auch!", "Tipp das Tor an, oder stell dich davor und drück die Leertaste. Wenn du richtig rechnest, geht es auf!"] } },
     ],
     warps: [
       { x: 7, y: 0, to: "forestSouth", tx: 7, ty: 10, dir: "up" },
@@ -209,7 +354,7 @@ const SCENES = {
       "TTTTTTTTTTTTTTTT",
     ],
     shops: { "1,1": "schmiede", "5,1": "laden", "11,1": "zuckerl" },
-    coins: [[14, 7]],
+    coins: [[14, 7], [1, 6], [8, 9]],
     npcs: [ shopkeeper("schmiede"), shopkeeper("laden"), shopkeeper("zuckerl") ],
     warps: [ { x: 0, y: 8, to: "village", tx: 14, ty: 8, dir: "left" } ],
   },
@@ -240,7 +385,7 @@ const SCENES = {
           : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Pssst... deine kleine Schwester Valeria Isabella schläft gerade in meinem Arm.", "Heute Abend erzählst du mir wieder eine Geschichte von Königen und Burgen, ja?", "Und komm pünktlich zum Abendessen heim!"] } },
     ],
     signs: { "5,3": "Litschgraben" },
-    coins: [[4, 8], [12, 2]],
+    coins: [[4, 8], [12, 2], [10, 9]],
     warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
   },
   forestSouth: {
@@ -259,8 +404,8 @@ const SCENES = {
       "YYYGGGGPGNGYYYYY",
       "YYYYYYYPYYYYYYYY",
     ],
-    signs: { "9,10": "Waldviertel", "6,4": "Geradeaus: Tiefer Wald.  Nach links: Birkenhain.  Beide Wege führen zum Drachenberg!" },
-    coins: [[13, 7]],
+    signs: { "9,10": "Waldviertel", "6,4": "Nach Norden: Tiefer Wald.  Nach Westen: Birkenhain.  Beide Wege führen zum Drachenberg!" },
+    coins: [[13, 7], [2, 6]],
     npcs: [ animal("stag", 10, 4), animal("doe", 12, 5), animal("fawn", 11, 6), animal("hare", 3, 6) ],
     warps: [
       { x: 7, y: 11, to: "village", tx: 7, ty: 1, dir: "down" },
@@ -286,8 +431,8 @@ const SCENES = {
     ],
     npcs: [ animal("boar", 12, 8), animal("hedgehog", 3, 7), animal("squirrel", 5, 2),
             animal("owl", 12, 2, false), animal("salamander", 3, 5) ],
-    coins: [[13, 5]],
-    signs: { "11,5": "Nach rechts: Finsterwald.  Pass gut auf dich auf!" },
+    coins: [[13, 5], [2, 9]],
+    signs: { "11,5": "Nach Osten: Finsterwald.  Pass gut auf dich auf!" },
     warps: [
       { x: 15, y: 6, to: "darkForest", tx: 1, ty: 6, dir: "right" },
       { x: 7, y: 11, to: "forestSouth", tx: 7, ty: 1, dir: "down" },
@@ -316,7 +461,8 @@ const SCENES = {
           ? { lines: [`Du bist mit Funki befreundet? Wie toll, ${hero()}!`, "Jetzt traue ich mich auch mal, ihn zu besuchen."] }
           : { lines: [`Hallo, ${hero()}! Ich bin Flocke, der Fuchs.`, "Siehst du die Höhle da oben im Berg? Dort wohnt Drache Funki.", "Er ist gar nicht gefährlich. Aber er liebt knifflige Rätsel. Viel Glück!"] } },
     ],
-    signs: { "8,10": "Nach oben: Drachenhöhle.  Nach unten: Tiefer Wald.  Nach links: Felsensteig." },
+    signs: { "8,10": "Nach Norden: Drachenhöhle.  Nach Süden: Tiefer Wald.  Nach Westen: Felsensteig." },
+    coins: [[4, 9], [14, 5]],
     warps: [
       { x: 8, y: 1, to: "lair", tx: 7, ty: 10, dir: "up" },
       { x: 0, y: 6, to: "forestNW", tx: 14, ty: 6, dir: "left" },
@@ -340,8 +486,8 @@ const SCENES = {
       "YYYYYYYYYYYYYYYY",
     ],
     npcs: [ animal("squirrel", 12, 7), animal("hedgehog", 3, 9), animal("hare", 9, 2) ],
-    coins: [[2, 2]],
-    signs: { "8,4": "Nach oben: Felsensteig und Drachenberg.  Nach links: der große Fluss und die Bauernhöfe." },
+    coins: [[2, 2], [12, 9]],
+    signs: { "8,4": "Nach Norden: Felsensteig und Drachenberg.  Nach Westen: der große Fluss und die Bauernhöfe." },
     warps: [
       { x: 0, y: 5, to: "river", tx: 14, ty: 5, dir: "left" },
       { x: 15, y: 5, to: "forestSouth", tx: 1, ty: 5, dir: "right" },
@@ -368,9 +514,10 @@ const SCENES = {
     crossing: { cols: [9, 7, 5], rows: [3, 5, 7], east: [11, 5], west: [3, 5] },
     npcs: [ animal("salamander", 13, 8) ],
     signs: {
-      "12,4": "Der große Fluss. Nur ein Stein in jeder Reihe trägt dich. Rechne gut! Stell dich ans Ufer und drück die Leertaste.",
-      "1,6": "Nach links: die Bauernhöfe.  Nach rechts: über die Steine zum Birkenhain.",
+      "12,4": "Der große Fluss. Nur ein Stein in jeder Reihe trägt dich. Rechne gut! Tipp auf die Steine, oder stell dich ans Ufer und drück die Leertaste.",
+      "1,6": "Nach Westen: die Bauernhöfe.  Nach Osten: über die Steine zum Birkenhain.",
     },
+    coins: [[2, 9], [13, 2]],
     warps: [
       { x: 15, y: 5, to: "forestWest", tx: 1, ty: 5, dir: "right" },
       { x: 0, y: 5, to: "farmCows", tx: 14, ty: 5, dir: "left" },
@@ -400,6 +547,7 @@ const SCENES = {
               then: () => openPuzzle(makeCowPuzzle()) } },
       animal("cow", 3, 9), animal("cow", 4, 10), animal("cow", 12, 9), animal("cow", 11, 10),
     ],
+    coins: [[1, 1], [7, 10]],
     warps: [
       { x: 15, y: 5, to: "river", tx: 1, ty: 5, dir: "right" },
       { x: 0, y: 5, to: "farmVeg", tx: 14, ty: 5, dir: "left" },
@@ -429,16 +577,17 @@ const SCENES = {
               then: () => openPuzzle(makeBasketPuzzle()) } },
       animal("hare", 11, 10),
     ],
+    coins: [[1, 1], [13, 10]],
     warps: [ { x: 15, y: 5, to: "farmCows", tx: 1, ty: 5, dir: "right" } ],
   },
   forestNW: {
     title: "Felsensteig", forest: true,
     map: [
-      "RRRRRRRRRRRRRRRR",
-      "RRYYRRRYYYRRRYYR",
-      "YYGGGRGGGOGGGGYY",
-      "YGGOGGGGRGGGbGGY",
-      "YGGGGGGGGGGGGGGY",
+      "RRRRRRRPRRRRRRRR",
+      "RRYYRRRPYYRRRYYR",
+      "YYGGGRGPGOGGGGYY",
+      "YGGOGGGPZGGGbGGY",
+      "YGGGGGGPGGGGGGGY",
       "YYGRGGGPPPPPGGGY",
       "YGGGGGGPGGGPPPPP",
       "YbGGRGGPGGGGGOGY",
@@ -448,10 +597,33 @@ const SCENES = {
       "YYYYYYYPYYYYYYYY",
     ],
     npcs: [ animal("owl", 2, 4, false), animal("boar", 11, 9), animal("salamander", 4, 9) ],
+    signs: { "8,3": "Nach Norden: ???  Nach Osten: Drachenberg.  Nach Süden: Birkenhain." },
+    coins: [[2, 3], [13, 9]],
     warps: [
+      { x: 7, y: 0, to: "swordGlade", tx: 7, ty: 10, dir: "up" },
       { x: 7, y: 11, to: "forestWest", tx: 7, ty: 1, dir: "down" },
       { x: 15, y: 6, to: "forest", tx: 1, ty: 6, dir: "right" },
     ],
+  },
+  swordGlade: {
+    title: "Die Schwertlichtung", forest: true, glade: true, sword: [7, 5],
+    map: [
+      "YYYYYYYYYYYYYYYY",
+      "YYYYYGGFGGYYYYYY",
+      "YYYGGGGGGGGGYYYY",
+      "YYGGFGGGGGGGFYYY",
+      "YGGGGGGGGGGGGGYY",
+      "YGFGGGGqGGGGGGYY",
+      "YGGGGGGGGGGGFGYY",
+      "YYGGGGGGGGGGGYYY",
+      "YYYGFGGGGGGFYYYY",
+      "YYYYOGGPGGbYYYYY",
+      "YYYYYGGPGGYYYYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    npcs: [ animal("fawn", 2, 4), animal("hare", 12, 6) ],
+    coins: [[6, 1], [11, 2]],
+    warps: [ { x: 7, y: 11, to: "forestNW", tx: 7, ty: 1, dir: "down" } ],
   },
   darkForest: {
     title: "Finsterwald", forest: true, dark: true,
@@ -471,21 +643,22 @@ const SCENES = {
     ],
     signs: { "5,2": "Finsterwald" },
     npcs: [],
+    coins: [[2, 8], [12, 5]],
     warps: [ { x: 0, y: 6, to: "forestMid", tx: 14, ty: 6, dir: "left" } ],
   },
   lair: {
-    title: "Die Drachenhöhle",
+    title: "Die Drachenhöhle", cave: true,
     map: [
       "RRRRRRRRRRRRRRRR",
-      "RRRRRLLLLLLRRRRR",
-      "RRRLLLLLLLLLLRRR",
-      "RRLLLLLLLLLLLLRR",
-      "RRLLLLLLLLLLLLRR",
-      "RLLQLLLLLLLLQLLR",
-      "RLLLLLLLLLLLLLLR",
-      "RLLLLLLLLLLLLLLR",
-      "RRLLLLLLLLLLLLRR",
-      "RRRLLLLLLLLLLRRR",
+      "RRRRRRRRuRRRRRRR",
+      "RRRQLLLLLLLLQRRR",
+      "RRQQLLLLLLLLQQRR",
+      "RRQlLLLLLLLLlQRR",
+      "RQQtLLLLLLLLtQQR",
+      "RQLLLlLLLLlLLLQR",
+      "RQQLlLLLLLLlLQQR",
+      "RRQQLLLLLLLLQQRR",
+      "RRRQLlLLLLlLQRRR",
       "RRRRRRLLLLRRRRRR",
       "RRRRRRREERRRRRRR",
     ],
@@ -495,6 +668,55 @@ const SCENES = {
     warps: [
       { x: 7, y: 11, to: "forest", tx: 8, ty: 2, dir: "down" },
       { x: 8, y: 11, to: "forest", tx: 8, ty: 2, dir: "down" },
+      { x: 8, y: 1, to: "tunnel1", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  tunnel1: {
+    title: "Der Diamantentunnel", cave: true,
+    map: [
+      "dddddddRddRdRddd",
+      "dRddddddddRddRdR",
+      "dRRRRRRRRRRRRRRR",
+      "dRLLLLLLLLLLLLRR",
+      "RRLLLLLLLLLLLLRd",
+      "dRLLRRRRRRRRLLRd",
+      "RRLLRddddddRLLRR",
+      "dRLLRRRRRRdRLLLL",
+      "RRLLLLLLLRdRLLLL",
+      "RRLLLLLLLRRRRRRR",
+      "RRRRRRRLLRddRRRd",
+      "ddRdddRLLRRRdRdd",
+    ],
+    npcs: [],
+    coins: [[13, 3]],
+    warps: [
+      { x: 7, y: 11, to: "lair", tx: 8, ty: 2, dir: "down" },
+      { x: 8, y: 11, to: "lair", tx: 8, ty: 2, dir: "down" },
+      { x: 15, y: 7, to: "tunnel2", tx: 1, ty: 7, dir: "right" },
+      { x: 15, y: 8, to: "tunnel2", tx: 1, ty: 8, dir: "right" },
+    ],
+  },
+  tunnel2: {
+    title: "Tief im Diamantentunnel", cave: true,
+    map: [
+      "dddRdRddRdRddddd",
+      "dddRdddddddRddRR",
+      "dRdddRdRRdRRRRdd",
+      "ddddddddRRRiiRRd",
+      "ddddRddRdRLLLLRd",
+      "dddddRddRRLLLLRR",
+      "RRRRRRRddRRLLRRd",
+      "LLLLLLRdddRLLRdR",
+      "LLLLLLRRRRRLLRdR",
+      "RRRRLLLLLLLLLRdd",
+      "dRdRLLLLLLLLLRRd",
+      "dddRRRRRRRRRRRdd",
+    ],
+    npcs: [],
+    coins: [[13, 5], [4, 10]],
+    warps: [
+      { x: 0, y: 7, to: "tunnel1", tx: 14, ty: 7, dir: "left" },
+      { x: 0, y: 8, to: "tunnel1", tx: 14, ty: 8, dir: "left" },
     ],
   },
 };
@@ -601,7 +823,7 @@ const RIDDLE_KINDS = {
 
 const makeRiddleSet = () => shuffle(Object.keys(RIDDLE_KINDS)).slice(0, 3);   // which kinds the dragon asks
 
-/* ---- Helping on the farms. Rewards are food, not Taler, so shop sums stay under 20. ---- */
+/* ---- Helping on the farms. Rewards are food, not Taler, so the purse matches the shop prices. ---- */
 function finishQuest(id, item, npc, lines) {
   state.quests.add(id);
   if (!has(item)) state.inventory.push(item);
@@ -639,6 +861,64 @@ function makeBasketPuzzle() {   // sharing equally: 2 or 3 baskets, at most 18 c
         [`Richtig, ${q} in jeden Korb! Du kannst ja toll teilen, ${hero()}.`, "Nimm ein paar Karotten mit. Die machen Ritterinnen stark!"]);
     },
   };
+}
+
+/* ---- The sword in the stone: five multiplications, each one lights a red diamond.
+        These are the only answers above 20. Lit diamonds stay lit, also in the save. ---- */
+const SWORD_GEMS = 5;
+const swordAsked = new Set();                        // so the five questions are all different
+function makeSwordPuzzle() {
+  if (swordAsked.size > 18) swordAsked.clear();
+  let a, b, id;
+  do { a = rint(3, 9); b = rint(3, 9); id = Math.min(a, b) * 10 + Math.max(a, b); } while (swordAsked.has(id));
+  swordAsked.add(id);
+  let hint;
+  if (a === 9) hint = [`Rechne zuerst 10 · ${b} = ${10 * b}.`, `Das ist einmal die ${b} zu viel. Nimm sie wieder weg:`, `${10 * b} − ${b} = ?`];
+  else if (a === 5) hint = [`Rechne zuerst 10 · ${b} = ${10 * b}.`, "5 ist die Hälfte von 10. Also brauchst du nur die Hälfte:", `Wie viel ist die Hälfte von ${10 * b}?`];
+  else {
+    const k = a > 5 ? 5 : 2, r = a - k;
+    hint = ["Mach zwei leichte Aufgaben daraus!", `${k} · ${b} = ${k * b}   und   ${r} · ${b} = ${r * b}`, `${k * b} + ${r * b} = ?`];
+  }
+  return {
+    title: `Diamant ${state.swordGems + 1} von ${SWORD_GEMS}`, color: "#b8323a",
+    text: "Das Schwert fragt: Wie viel ist das?", big: `${a} · ${b} = ?`,
+    answer: a * b, visual: { kind: "times", a, b }, hint,
+    onSolve() {
+      const [x, y] = swordGemSpot(state.swordGems), left = SWORD_GEMS - ++state.swordGems;
+      sparkle(x, y, 22); sfx.gate();
+      if (!left) {
+        state.quests.add("sword");
+        state.pull = { t: 0, free: false };
+        return saveGame();
+      }
+      saveGame();
+      openDialog(SWORD_VOICE, { lines: [left === 1 ? "Der Diamant leuchtet rot! Jetzt fehlt nur noch einer." : `Der Diamant leuchtet rot! Noch ${left} Diamanten sind dunkel.`], then: () => openPuzzle(makeSwordPuzzle()) });
+    },
+  };
+}
+const SWORD_VOICE = { name: "Das Schwert im Stein", color: "#b8323a", look: "sign" };
+const hasSunSword = () => state.quests.has("sword") && !state.pull;
+function swordGemSpot(i) {                           // a ring around the stone, starting at the top
+  const [x, y] = SCENES.swordGlade.sword, a = -Math.PI / 2 + i * TAU / SWORD_GEMS;
+  return [x * TILE + 24 + Math.cos(a) * 98, y * TILE + 28 + Math.sin(a) * 94];
+}
+function swordTalk() {
+  if (hasSunSword()) return { lines: [`Hier steckte das Sonnenschwert. Jetzt gehört es dir, ${hero()}!`] };
+  const ask = () => openPuzzle(makeSwordPuzzle());
+  if (state.swordGems) return { lines: [`${state.swordGems} von ${SWORD_GEMS} Diamanten leuchten schon. Bist du bereit?`], then: ask };
+  return { lines: ["Ein uraltes Schwert steckt fest im Stein. So sehr du auch ziehst, es bewegt sich nicht!", "Im Stein steht: Fünf Diamanten schlafen im Gras. Weck sie mit fünf Malaufgaben, dann ist das Schwert frei."], then: ask };
+}
+function updatePull(dt) {                            // beams of light, then the sword rises out of the stone
+  const p = state.pull, [x, y] = SCENES.swordGlade.sword;
+  p.t += dt;
+  if (!p.free && p.t > 2.8) {
+    p.free = true;
+    sfx.fanfare(); confetti(); sparkle(x * TILE + 24, y * TILE - 40, 50);
+  }
+  if (p.t > 4.2) {
+    state.pull = null;
+    openDialog(SWORD_VOICE, { lines: [`Du hast es geschafft! Das Sonnenschwert gehört jetzt dir, ${hero()}!`, "Nur wer klug ist und nicht aufgibt, kann es aus dem Stein ziehen."] });
+  }
 }
 
 /* ---- The river: three sums, each one answered by hopping onto the right stone.
@@ -749,7 +1029,7 @@ function makeRiddle(i) {
         openDialog(dragonNpc(), { lines: [praise, `Jetzt kommt Rätsel Nummer ${i + 2}...`], then: () => openPuzzle(makeRiddle(i + 1)) });
       } else {
         openDialog(dragonNpc(), {
-          lines: [`Juhu! Du hast alle drei Rätsel gelöst, ${hero()}!`, "Willst du meine Freundin sein?", "Ab jetzt sind wir beste Freunde!"],
+          lines: [`Juhu! Du hast alle drei Rätsel gelöst, ${hero()}!`, "Willst du meine Freundin sein?", "Ab jetzt sind wir beste Freunde!", "Und weißt du was? Hinter mir beginnt ein geheimer Tunnel voller Diamanten. Du darfst ihn erforschen!"],
           then: startCelebration,
         });
       }
@@ -760,7 +1040,7 @@ function makeRiddle(i) {
 const dragonNpc = () => SCENES.lair.npcs[0];
 function dragonTalk() {
   if (state.dragonFriend)
-    return { lines: [`Danke, ${hero()}! Du bist meine beste Freundin.`, "Komm mich bald wieder besuchen!"] };
+    return { lines: [`Danke, ${hero()}! Du bist meine beste Freundin.`, "Hinter mir ist der Diamantentunnel. Für dich ist er immer offen!"] };
   const n = state.riddlesSolved;
   if (!state.metDragon) {
     state.metDragon = true;
@@ -784,10 +1064,12 @@ const state = {
   gateOpen: false,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
   riddles: makeRiddleSet(),   // the three kinds the dragon asks; the numbers are new every time
-  quests: new Set(),          // "river", "franz", "heidi" once solved
+  quests: new Set(),          // "river", "franz", "heidi", "sword" once solved
+  swordGems: 0, pull: null,   // lit diamonds around the stone, and the moment the sword comes free
+  walk: null,                 // where a tap or click sends her, see worldTap
   crossing: null,             // while she hops over the stepping stones, see startCrossing
-  // Money: 8 coins to find + 4 for the gate + 2 per riddle = 18 Taler at most,
-  // so every "how much is left" question stays under 20.
+  // Money: 32 coins to find + 4 for the gate + 2 per riddle = 42 Taler, exactly what
+  // everything in the shops costs. See makePayPuzzle for how the sums stay at 20 or below.
   taler: 0, inventory: [], collected: new Set(),
   shop: null,       // { key, sel, msg } while a shop panel is open
   dialog: null,     // { name, color, lines, i, chars, wrapped, then }
@@ -811,7 +1093,7 @@ const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const SAVE_KEY = "ritterin-shark-saves", SLOT_COUNT = 3;
 const NAME_MAX = 9;                       // names stay under 10 characters
 const SAVE_ICONS = ["shield", "dragon", "fox", "fawn", "hedgehog", "squirrel", "owl", "salamander"];
-const QUESTS = ["river", "franz", "heidi"];
+const QUESTS = ["river", "franz", "heidi", "sword"];
 const RIDDLES_IN_WORLD = 4 + QUESTS.length;   // the gate, the dragon's three, and the quests
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -833,6 +1115,7 @@ function cleanSave(s) {
     gateOpen: s.gateOpen === true, metDragon: s.metDragon === true || solved > 0,
     riddlesSolved: solved, riddles: kinds.length === 3 ? kinds : makeRiddleSet(),
     quests: strings(s.quests).filter(q => QUESTS.includes(q)),
+    swordGems: strings(s.quests).includes("sword") ? SWORD_GEMS : count(s.swordGems, SWORD_GEMS - 1),
     taler: count(s.taler, 99), inventory: strings(s.inventory),
     collected: strings(s.collected), visited: strings(s.visited),
   };
@@ -864,7 +1147,7 @@ function saveGame() {
   const s = state;
   const ok = saves.write(s.slot, {
     name: s.saveName, icon: s.saveIcon, scene: s.scene, entry: s.entry,
-    gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles, quests: [...s.quests],
+    gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles, quests: [...s.quests], swordGems: s.swordGems,
     taler: s.taler, inventory: s.inventory, collected: [...s.collected], visited: [...s.visited],
   });
   state.saveNote = { t: 0, ok };
@@ -874,7 +1157,7 @@ function saveGame() {
 function startGame(slot, save, isNew) {
   Object.assign(state, {
     menu: null, slot, saveName: save.name, saveIcon: save.icon,
-    gateOpen: save.gateOpen, crossing: null, quests: new Set(save.quests), metDragon: save.metDragon,
+    gateOpen: save.gateOpen, crossing: null, quests: new Set(save.quests), swordGems: save.swordGems, pull: null, metDragon: save.metDragon,
     riddlesSolved: save.riddlesSolved, dragonFriend: save.riddlesSolved === 3, riddles: save.riddles,
     taler: save.taler, inventory: save.inventory, collected: new Set(save.collected), visited: new Set(save.visited),
     intro: isNew,
@@ -922,7 +1205,7 @@ function updateMenu() {
         return;
       }
     } else if (m.mode === "new") {
-      const n = SAVE_ICONS.length, row = n / 2;
+      const n = SAVE_ICONS.length;
       if (k.startsWith("ch:")) {
         const c = k.slice(3), up = c.toLocaleUpperCase("de");
         if (/^[\p{L}\d -]$/u.test(c) && m.name.length < NAME_MAX && (m.name || c !== " ")) {
@@ -933,7 +1216,6 @@ function updateMenu() {
       else if (k === "back") m.name = m.name.slice(0, -1);
       else if (k === "left")  { m.icon = (m.icon + n - 1) % n; sfx.blip(); }
       else if (k === "right") { m.icon = (m.icon + 1) % n; sfx.blip(); }
-      else if (k === "up" || k === "down") { m.icon = (m.icon + row) % n; sfx.blip(); }
       else if (k === "esc") { openSlots(m.sel); return; }
       else if (k === "enter") {
         if (!m.name.trim()) { m.msg = "Tippe zuerst deinen Namen!"; sfx.bump(); continue; }
@@ -963,10 +1245,18 @@ const input = {
   pressed: new Set(),     // one-shot presses, cleared each frame
   typed: [],              // digits / back / enter / esc / "ch:x" for puzzles and menus, cleared each frame
   tap: null,              // so very quick taps still take one step
+  clicks: [],             // taps and mouse clicks, handled one per frame so fast ones are not lost
+  dragging: false,        // finger or mouse button held down on the map
+  pointer: false,         // true while she plays by tapping or clicking (changes the help text)
   dir() { return this.held[this.held.length - 1] || this.tap; },
 };
+function toggleMusic() {
+  music.toggle();
+  if (state.scene !== "title") showToast(music.on ? "Musik an" : "Musik aus");
+}
 addEventListener("keydown", e => {
   sfx.unlock();
+  input.pointer = false;
   const d = KEYMAP[e.key];
   if (d) { e.preventDefault(); if (!input.held.includes(d)) input.held.push(d); if (!e.repeat) input.tap = d; input.typed.push(d); }
   if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) input.pressed.add("action"); }
@@ -975,6 +1265,7 @@ addEventListener("keydown", e => {
   if (e.key === "Backspace") { e.preventDefault(); input.typed.push("back"); }
   if (e.key === "Enter" && !e.repeat) input.typed.push("enter");
   if (e.key === "Escape") input.typed.push("esc");
+  if (e.key.toLowerCase() === "m" && !e.repeat && !(state.menu && state.menu.mode === "new")) toggleMusic();   // "m" may be part of a name
   if (state.menu && state.menu.mode === "new" && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {   // typing a name
     e.preventDefault(); input.typed.push("ch:" + e.key);
   }
@@ -983,7 +1274,45 @@ addEventListener("keyup", e => {
   const d = KEYMAP[e.key];
   if (d) input.held = input.held.filter(x => x !== d);
 });
-addEventListener("blur", () => { input.held = []; });
+addEventListener("blur", () => { input.held = []; input.dragging = false; });
+
+/* ---- Touch and mouse. Pointer events cover both. While drawing, each screen registers the places
+        that can be tapped with hit(); a tap then does what the matching key would do. ---- */
+let hits = [];
+function hit(x, y, w, h, fn) { hits.push({ x, y, w, h, fn }); }
+const press = (...keys) => input.typed.push(...keys);
+const pressAction = () => input.pressed.add("action");
+
+function pointerSpot(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+addEventListener("pointerdown", e => {
+  sfx.unlock();
+  if (!e.isPrimary || e.button !== 0 || e.target !== canvas) return;
+  e.preventDefault();
+  input.pointer = true;
+  input.clicks.push(pointerSpot(e));
+});
+addEventListener("pointermove", e => {
+  if (!e.isPrimary || !input.dragging) return;
+  if (!e.buttons) { input.dragging = false; return; }
+  const { x, y } = pointerSpot(e);
+  if (x >= 0 && y >= 0 && x < W && y < H) worldTap(x, y, true);
+});
+for (const type of ["pointerup", "pointercancel"])
+  addEventListener(type, e => { if (e.isPrimary) input.dragging = false; sfx.unlock(); });   // iPads only allow sound once the finger lifts
+addEventListener("contextmenu", e => { if (e.target === canvas) e.preventDefault(); });
+
+function handleClick() {
+  if (fade.active) input.clicks.length = 0;
+  const c = input.clicks.shift();
+  if (!c) return;
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const h = hits[i];
+    if (c.x >= h.x && c.x < h.x + h.w && c.y >= h.y && c.y < h.y + h.h) return h.fn(c.x, c.y);
+  }
+}
 
 /* =====================================================================
    7. WORLD QUERIES — collision
@@ -1000,7 +1329,73 @@ function isBlocked(x, y) {
   const t = tileAt(x, y);
   if (t === null || SOLID.has(t)) return true;
   if (t === "D" && !state.gateOpen) return true;
+  if (t === "u" && !state.dragonFriend) return true;
   return !!npcAt(x, y);
+}
+
+/* ---- Tap to walk: she finds her own way, and talks to whoever was tapped ---- */
+// Every tile she can walk to from here, with the first step towards it. Exits are never walked through by accident.
+function explore() {
+  const exits = scene().warps, seen = new Map([[`${player.x},${player.y}`, { x: player.x, y: player.y, first: null, dist: 0 }]]);
+  for (const spot of seen.values()) {              // a Map also visits entries added while looping
+    if (spot.exit) continue;
+    for (const [d, [dx, dy]] of Object.entries(DIRS)) {
+      const x = spot.x + dx, y = spot.y + dy, key = `${x},${y}`;
+      if (seen.has(key) || isBlocked(x, y)) continue;
+      seen.set(key, { x, y, first: spot.first || d, dist: spot.dist + 1, exit: exits.some(w => w.x === x && w.y === y) });
+    }
+  }
+  return [...seen.values()];
+}
+
+// What a tap at these canvas coordinates means: a person, a sign, a gate, the river, or just a place to go
+function worldTap(px, py, drag = false) {
+  if (state.dialog || state.puzzle || state.shop || state.crossing || state.celebrate || state.pull || fade.active) return;
+  const x = Math.floor(px / TILE), y = Math.floor(py / TILE), t = tileAt(x, y), sc = scene();
+  if (t === null) return;
+  if (!drag) {
+    let npc = sc.npcs.find(n => px >= n.x * TILE && px < (n.x + (n.w || 1)) * TILE && py >= n.y * TILE - 16 && py < (n.y + (n.h || 1)) * TILE);
+    if (!npc && t === "U") npc = sc.npcs.find(n => n.shop && Math.abs(n.x - x) <= 1);      // tapping a shop means its shopkeeper
+    const mark = (mx, my) => ({ x: mx * TILE + 24, y: my * TILE + 24, t: 0 });
+    if (npc) { state.walk = { npc, mark: mark(npc.x + ((npc.w || 1) - 1) / 2, npc.y + ((npc.h || 1) - 1) / 2) }; return; }
+    if (sc.crossing && t === "W") {
+      const [sx, sy] = sc.crossing[player.x > sc.crossing.cols[1] ? "east" : "west"];
+      state.walk = { spot: [sx, sy], tiles: [[sx + (player.x > sc.crossing.cols[1] ? -1 : 1), sy]], mark: mark(x, y) };
+      return;
+    }
+    if ((sc.signs && sc.signs[`${x},${y}`]) || (t === "D" && !state.gateOpen) || (t === "u" && !state.dragonFriend) || "jQtiq".includes(t)) { state.walk = { tiles: [[x, y]], mark: mark(x, y) }; return; }
+  }
+  if (!drag && sc.sword && !hasSunSword() && x === sc.sword[0] && y === sc.sword[1] - 1) {      // the hilt sticks out above the stone's tile
+    state.walk = { tiles: [sc.sword], mark: { x: x * TILE + 24, y: (y + 1) * TILE + 24, t: 0 } }; return;
+  }
+  if (t === "d" && !drag) showToast("Die Diamanten funkeln hoch oben. Da kommst du nicht hin!");
+  // Otherwise go there, or as close as she can get. Holding on lets her follow the finger or mouse.
+  if (!drag) input.dragging = true;
+  let best = null, bestD = Infinity;
+  for (const s of explore()) {
+    const exact = s.x === x && s.y === y;
+    if (s.exit && !exact) continue;
+    const d = Math.hypot(s.x - x, s.y - y) + s.dist * 0.001;
+    if (exact || d < bestD) { best = s; bestD = exact ? -1 : d; }
+  }
+  const old = state.walk;
+  if (drag && old && old.goal && old.goal[0] === best.x && old.goal[1] === best.y) return;
+  state.walk = { goal: [best.x, best.y], mark: { x: best.x * TILE + 24, y: best.y * TILE + 24, t: 0 } };
+}
+
+// The next direction on the way there. On arrival she turns and talks, reads or starts the puzzle.
+function walkStep() {
+  const w = state.walk;
+  if (!w) return null;
+  const n = w.npc, isTarget = (x, y) => n ? x >= n.x && x < n.x + (n.w || 1) && y >= n.y && y < n.y + (n.h || 1) : !!w.tiles && w.tiles.some(([a, b]) => a === x && b === y);
+  const facing = (x, y) => Object.keys(DIRS).find(d => isTarget(x + DIRS[d][0], y + DIRS[d][1]));
+  const spot = w.goal || w.spot;
+  const arrived = s => spot ? s.x === spot[0] && s.y === spot[1] : !s.exit && facing(s.x, s.y);
+  const way = explore().filter(arrived).sort((a, b) => a.dist - b.dist)[0];
+  if (way && way.first) return way.first;
+  state.walk = null;                                 // arrived, or the way is blocked
+  if (way && !w.goal) { player.dir = facing(player.x, player.y); handleAction(); }
+  return null;
 }
 
 /* =====================================================================
@@ -1015,6 +1410,8 @@ function loadScene(id, x, y, dir) {
   state.scene = id;
   Object.assign(player, { x, y, fromX: x, fromY: y, t: 1, moving: false, dir });
   state.banner = { text: SCENES[id].title, t: 0 };
+  state.walk = null; input.dragging = false;         // a held finger must not carry her on through the next area
+  eagle.t = null; eagle.wait = Math.max(eagle.wait, 4);
   state.entry = [x, y, dir];
   state.visited.add(id);
   saveGame();
@@ -1065,7 +1462,8 @@ function updateShop() {
     if (k === "esc")  { state.shop = null; return; }
     if (k === "enter" || k === "space") {
       const [name, price] = s.items[sh.sel];
-      if (has(name)) { sh.msg = `Das hast du schon gekauft!`; sfx.bump(); }
+      if (price === null) { sh.msg = `Leider ausverkauft! Schau später wieder vorbei.`; sfx.bump(); }
+      else if (has(name)) { sh.msg = `Das hast du schon gekauft!`; sfx.bump(); }
       else if (price > state.taler) {
         sh.msg = `Du hast ${state.taler} Taler. Das reicht noch nicht. Sammle mehr Taler!`; sfx.bump();
       } else { state.shop = null; sfx.select(); openPuzzle(makePayPuzzle(sh.key, sh.sel)); }
@@ -1076,7 +1474,8 @@ function updateShop() {
 
 function makePayPuzzle(key, idx) {
   const s = SHOPS[key], [name, price, art] = s.items[idx];
-  const X = state.taler, Y = price, left = X - Y;
+  // With more than 20 Taler she hands over 10 or 20 and works out her change, so the numbers stay small.
+  const Y = price, total = state.taler, change = total > 20, X = change ? pick([10, 20]) : total, left = X - Y;
   let hint;
   if (X > 10 && left < 10) {                 // crosses ten: back to 10 first
     const back = X - 10, rest = Y - back;
@@ -1084,21 +1483,22 @@ function makePayPuzzle(key, idx) {
   } else if (X > 10) {                       // only the ones change
     hint = [`${X} ist 10 und ${X - 10}.`, `Nimm die ${Y} von den ${X - 10} Einern weg: ${X - 10} − ${Y} = ${X - 10 - Y}.`, `10 + ${X - 10 - Y} = ?`];
   } else {
-    hint = [`Du hast ${X} Taler und gibst ${Y} her.`, `Zähl von ${Y} weiter bis ${X}. Wie viele Schritte sind das?`, `${X} − ${Y} = ?`];
+    hint = [change ? `Du gibst ${X} Taler, aber es kostet nur ${Y}.` : `Du hast ${X} Taler und gibst ${Y} her.`, `Zähl von ${Y} weiter bis ${X}. Wie viele Schritte sind das?`, `${X} − ${Y} = ?`];
   }
   const keeper = SCENES.market.npcs.find(n => n.shop === key);
   return {
     title: s.title, color: s.roof,
-    text: `Du hast ${X} Taler. ${art[0].toUpperCase() + art.slice(1)} ${name} kostet ${Y} Taler. Wie viele Taler hast du danach noch?`,
+    text: change ? `${art[0].toUpperCase() + art.slice(1)} ${name} kostet ${Y} Taler. Du gibst ${X} Taler. Wie viele Taler bekommst du zurück?`
+      : `Du hast ${X} Taler. ${art[0].toUpperCase() + art.slice(1)} ${name} kostet ${Y} Taler. Wie viele Taler hast du danach noch?`,
     big: `${X} − ${Y} = ?`, answer: left,
     visual: { kind: "tensub", m: X, s: Y, coins: true }, hint,
     onSolve() {
-      state.taler = left;
+      state.taler = total - Y;
       state.inventory.push(name);
       saveGame();
       sfx.coin();
       sparkle(player.x * TILE + 24, player.y * TILE, 20);
-      openDialog(keeper, { lines: [`Bitte schön, hier ist ${POSSESSIVE[art]} ${name}!`, `Du hast jetzt noch ${left} Taler.`], then: () => openShop(key) });
+      openDialog(keeper, { lines: [`Bitte schön, hier ist ${POSSESSIVE[art]} ${name}!`, change ? `Du bekommst ${left} Taler zurück. Jetzt hast du noch ${total - Y} Taler.` : `Du hast jetzt noch ${left} Taler.`], then: () => openShop(key) });
     },
   };
 }
@@ -1135,6 +1535,9 @@ function startCelebration() {
   state.dragonFriend = true;
   state.celebrate = { t: 0 };
   sfx.fanfare();
+  confetti();
+}
+function confetti() {
   const colors = ["#ff6fa3", "#ffd84a", "#4fa3e0", "#7cc964", "#a575d6", "#ff8a3c"];
   for (let i = 0; i < 160; i++)
     state.particles.push({ kind: "confetti", x: Math.random() * W, y: -10 - Math.random() * 300, vx: (Math.random() - .5) * 40,
@@ -1168,6 +1571,16 @@ function updateWildlife(dt) {
     if ((nx === player.x && ny === player.y) || (nx === player.fromX && ny === player.fromY)) continue;
     Object.assign(n, { fx: n.x, fy: n.y, x: nx, y: ny, t: 0 });
   }
+}
+
+// Now and then a golden eagle glides over the land (not in caves or the Finsterwald).
+const eagle = { wait: 10, t: null };
+function updateEagle(dt) {
+  if (eagle.t !== null) { if ((eagle.t += dt / 6.5) >= 1) eagle.t = null; return; }
+  if (scene().cave || scene().dark || state.dialog || state.puzzle || state.shop || (eagle.wait -= dt) > 0) return;
+  const side = pick([-1, 1]);                        // 1 = flies to the right
+  Object.assign(eagle, { wait: 25 + Math.random() * 25, t: 0, side, y0: 130 + Math.random() * 300, y1: 90 + Math.random() * 300, bend: pick([-70, 70]) });
+  sfx.eagle();
 }
 
 function updateParticles(dt) {
@@ -1207,6 +1620,13 @@ function handleAction() {
     return openDialog({ name, color: PAL.woodDark, look: "sign" }, { lines: [sign] });
   }
   if (tileAt(fx, fy) === "D" && !state.gateOpen) { sfx.select(); openPuzzle(makeGatePuzzle()); }
+  const t = tileAt(fx, fy);
+  if (t === "u" && !state.dragonFriend) { sfx.select(); return openDialog(dragonNpc(), { lines: ["Halt, halt! Da hinten ist mein geheimer Tunnel. Da dürfen nur meine Freunde hinein.", "Löse zuerst meine drei Rätsel!"] }); }
+  if (t === "Q" || t === "t") { sfx.select(); return openDialog(dragonNpc(), { lines: [pick([
+    "Finger weg, das ist mein Schatz! Hihi!", "Schön, wie das glitzert, oder? Aber nur anschauen!", "Jede Münze habe ich selbst gezählt. Dafür habe ich hundert Jahre gebraucht!"])] }); }
+  if (t === "i") { sfx.bump(); return openDialog({ name: "Versperrter Tunnel", color: PAL.woodDark, look: "sign" }, { lines: [
+    "Hier geht es nicht weiter. Dicke Bretter und Steine versperren den Tunnel.", "Mit einem Hammer kämst du hier durch! Vielleicht hat Schmied Sepp in Gföhl einen."] }); }
+  if (t === "q") { sfx.select(); return openDialog(SWORD_VOICE, swordTalk()); }
   const side = crossingSide();
   if (side && tileAt(fx, fy) === "W") return startCrossing(side);
   if (tileAt(fx, fy) === "j") {
@@ -1230,6 +1650,9 @@ function onBump(x, y) {
     sfx.bump();
     showToast("Das Tor ist zu. Drück die Leertaste!");
   }
+  if (tileAt(x, y) === "q" && !hasSunSword() && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Das Schwert! Drück die Leertaste!"); }
+  if (tileAt(x, y) === "i" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Versperrt! Hier brauchst du einen Hammer."); }
+  if (tileAt(x, y) === "u" && !state.dragonFriend && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Nur Funkis Freunde dürfen in den Tunnel!"); }
   if (tileAt(x, y) === "j" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Das Tor ist fest verschlossen."); }
 }
 
@@ -1256,7 +1679,8 @@ function updatePlayer(dt) {
   while (budget > 0) {
     if (!p.moving) {
       if (state.dialog || state.puzzle || fade.active) break;
-      const d = input.dir();
+      if (input.dir()) state.walk = null;            // arrow keys take over
+      const d = input.dir() || walkStep();
       if (!d) break;
       p.dir = d;
       input.tap = null;
@@ -1276,7 +1700,9 @@ function updatePlayer(dt) {
 }
 
 function update(dt) {
+  handleClick();
   updateFade(dt);
+  if (state.walk) state.walk.mark.t += dt;
   updateParticles(dt);
   if (state.toast && (state.toast.t += dt) > 3.2) state.toast = null;
   if (state.banner && (state.banner.t += dt) > 2.6) state.banner = null;
@@ -1287,6 +1713,8 @@ function update(dt) {
   if (fade.active) return;
   if (state.intro) { state.intro = false; startIntro(); }
   updateWildlife(dt);
+  updateEagle(dt);
+  if (state.pull) return updatePull(dt);
   if (state.puzzle) return updatePuzzle(dt);
   if (state.shop) return updateShop();
   if (state.crossing) return updateCrossing(dt);
@@ -1646,8 +2074,10 @@ function drawCowBarn(px, py, w, h) {   // Franz's big barn: a cow looks out, and
 }
 
 /* ---- Stepping stones in the big river ---- */
+let stoneHits = [];   // registered by drawCrossingPanel, so they lie above the map
 function drawStones(c) {
   const k = state.crossing;
+  stoneHits = [];
   c.cols.forEach(col => c.rows.forEach((row, r) => {
     const i = k ? k.cols.indexOf(col) : -1, now = k && i === k.step && k.step < 3;
     const sel = now && r === k.sel, sinking = now && sel && k.sink !== null;
@@ -1659,11 +2089,12 @@ function drawStones(c) {
     if (now) {
       ctx.font = `bold 26px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(k.sums[k.step].stones[r], x, y - 1);
+      stoneHits.push([x - 40, y - 34, 80, 68, () => { k.sel = r; press("space"); }]);
     }
   }));
 }
 
-const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn]];
+const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn], ["i", drawBoardedEnd]];
 
 function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
   ctx.font = `bold 13px ${UI_FONT}`;
@@ -1703,12 +2134,86 @@ function drawCaveFloor(px, py, x, y) {
   ctx.fillStyle = PAL.caveFloor; ctx.fillRect(px, py, TILE, TILE);
   for (let i = 0; i < 3; i++) dot(px + 6 + hash(x, y, i) * 36, py + 6 + hash(x, y, i + 4) * 36, 2.5, PAL.caveDark);
 }
-function drawGold(px, py, x, y) {
+function twinkle(x, y, r, seed) {   // a little sparkle that comes and goes
+  const s = Math.max(0, Math.sin(time * 2.2 + seed * 2.7));
+  if (s < 0.05) return;
+  ctx.fillStyle = `rgba(255,255,255,${s})`; starPath(x, y, r * (0.6 + s * 0.4), r * 0.28, 4); ctx.fill();
+}
+function drawGem(x, y, r, color, light, lw = 1.8) {   // cut diamond
+  ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.25); ctx.lineTo(x - r * 0.55, y - r * 0.8); ctx.lineTo(x + r * 0.55, y - r * 0.8); ctx.lineTo(x + r, y - r * 0.25); ctx.lineTo(x, y + r); ctx.closePath();
+  fillStroke(color, lw);
+  ctx.beginPath(); ctx.moveTo(x - r * 0.4, y - r * 0.25); ctx.lineTo(x, y - r * 0.75); ctx.lineTo(x + r * 0.4, y - r * 0.25); ctx.lineTo(x, y + r * 0.8); ctx.closePath(); ctx.fillStyle = light; ctx.fill();
+}
+function drawGold(px, py, x, y) {   // big heap of coins, with a goblet, a crown or gems on some
   drawCaveFloor(px, py, x, y);
-  blob([[px + 14, py + 32, 10], [px + 34, py + 32, 10], [px + 24, py + 24, 12]], PAL.gold);
-  for (let i = 0; i < 4; i++) circ(px + 10 + i * 9, py + 40, 3.5, PAL.goldDark, 1.5);
-  const s = (Math.sin(time * 3 + x) + 1) / 2;
-  ctx.fillStyle = `rgba(255,255,255,${s})`; starPath(px + 20, py + 18, 5, 2, 4); ctx.fill();
+  const k = hash(x, y, 11), cx = px + 24;
+  shadow(cx, py + 43, 23, 5);
+  blob([[px + 11, py + 34, 10], [px + 37, py + 34, 10], [px + 17, py + 24, 10], [px + 31, py + 24, 10], [cx, py + 16, 10], [cx, py + 32, 13]], PAL.gold);
+  for (let i = 0; i < 9; i++) {
+    const r = i < 4 ? 0 : i < 7 ? 1 : 2, n = [4, 3, 2][r], c = i - [0, 4, 7][r];
+    circ(cx + (c - (n - 1) / 2) * 10, py + 40 - r * 10, 4.2, i % 2 ? PAL.goldDark : "#ffe07a", 1.3);
+  }
+  if (k < 0.28) {                                    // goblet
+    ctx.beginPath(); ctx.moveTo(cx - 8, py + 1); ctx.quadraticCurveTo(cx - 7, py + 13, cx, py + 13); ctx.quadraticCurveTo(cx + 7, py + 13, cx + 8, py + 1); ctx.closePath(); fillStroke("#ffe07a", 1.8);
+    ctx.beginPath(); ctx.rect(cx - 1.5, py + 13, 3, 5); fillStroke("#ffe07a", 1.3); ell(cx, py + 19, 6, 2.2, "#ffe07a", 1.4); dot(cx, py + 6, 2.2, "#e2433a");
+  } else if (k < 0.5) {                              // crown
+    ctx.beginPath(); ctx.moveTo(cx - 10, py + 14); ctx.lineTo(cx - 12, py + 2); ctx.lineTo(cx - 5, py + 8); ctx.lineTo(cx, py - 1); ctx.lineTo(cx + 5, py + 8); ctx.lineTo(cx + 12, py + 2); ctx.lineTo(cx + 10, py + 14); ctx.closePath(); fillStroke("#ffe07a", 1.8);
+    dot(cx, py + 10, 2, "#3b7dd8"); dot(cx - 6, py + 11, 1.6, "#e2433a"); dot(cx + 6, py + 11, 1.6, "#e2433a");
+  } else if (k < 0.8) {                              // gems
+    drawGem(cx - 7, py + 13, 7, "#e2433a", "#ff9a90"); drawGem(cx + 8, py + 15, 6, "#3aa655", "#9be3a8"); drawGem(cx + 1, py + 7, 6, "#4fa3e0", "#c6ecff");
+  }
+  twinkle(px + 10 + hash(x, y, 2) * 28, py + 12 + hash(x, y, 3) * 22, 7, x * 3 + y);
+}
+function drawLooseCoins(px, py, x, y) {
+  drawCaveFloor(px, py, x, y);
+  for (let i = 0; i < 4; i++) ell(px + 9 + hash(x, y, i + 2) * 30, py + 10 + hash(x, y, i + 6) * 28, 4.5, 3.2, i % 2 ? PAL.gold : "#ffe07a", 1.3);
+  twinkle(px + 24, py + 22, 5, x + y * 2);
+}
+function drawChest(px, py, x, y) {   // open treasure chest
+  drawCaveFloor(px, py, x, y);
+  const cx = px + 24;
+  shadow(cx, py + 43, 21, 5);
+  rr(cx - 19, py + 2, 38, 17, 7); fillStroke(PAL.woodDark, 2.5);
+  rr(cx - 15, py + 6, 30, 11, 4); ctx.fillStyle = "#3a2418"; ctx.fill();
+  blob([[cx - 9, py + 20, 7], [cx + 9, py + 20, 7], [cx, py + 16, 8]], PAL.gold, 2);
+  drawGem(cx - 5, py + 13, 5, "#d66ad0", "#ffc3f5", 1.4); circ(cx + 7, py + 14, 3.6, "#ffe07a", 1.3);
+  ctx.beginPath(); ctx.rect(cx - 19, py + 22, 38, 20); fillStroke(PAL.wood, 2.5);
+  for (const dx of [-15, 11]) { ctx.beginPath(); ctx.rect(cx + dx, py + 22, 5, 20); fillStroke(PAL.goldDark, 1.2); }
+  rr(cx - 5, py + 25, 10, 10, 2); fillStroke(PAL.gold, 1.6); dot(cx, py + 30, 1.8, PAL.ink);
+  twinkle(cx + 10, py + 12, 7, x);
+}
+function drawTunnel(px, py, x, y) {   // way into the diamond tunnel; a faint blue glow once it is open
+  drawRock(px, py, x, y, true);
+  ctx.beginPath(); ctx.moveTo(px + 5, py + 48); ctx.lineTo(px + 5, py + 22); ctx.arc(px + 24, py + 22, 19, Math.PI, 0); ctx.lineTo(px + 43, py + 48); ctx.closePath(); fillStroke("#150d1a", 3);
+  if (!state.dragonFriend) return;
+  const g = ctx.createRadialGradient(px + 24, py + 34, 2, px + 24, py + 34, 22), a = 0.45 + Math.sin(time * 2) * 0.12;
+  g.addColorStop(0, `rgba(140,215,255,${a})`); g.addColorStop(1, "rgba(140,215,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(px + 6, py + 8, 36, 40);
+  twinkle(px + 17, py + 24, 5, 1); twinkle(px + 31, py + 32, 5, 2.2);
+}
+const GEM_COLORS = [["#5cc4f2", "#d4f4ff"], ["#f48fc4", "#ffe0f0"], ["#dfeaf5", "#ffffff"], ["#a58bea", "#e4d9ff"]];
+function drawDiamondRock(px, py, x, y) {
+  drawRock(px, py, x, y, true);
+  const [color, light] = GEM_COLORS[Math.floor(hash(x, y, 21) * GEM_COLORS.length)], gx = px + 17 + hash(x, y, 22) * 14, gy = py + 19 + hash(x, y, 23) * 8;
+  const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, 26);
+  ctx.globalAlpha = 0.4 + Math.sin(time * 1.4 + x + y * 2) * 0.15;
+  g.addColorStop(0, light); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(px, py, TILE, TILE);
+  ctx.globalAlpha = 1;
+  drawGem(gx, gy, 12, color, light, 2);
+  drawGem(gx + (hash(x, y, 24) > .5 ? 12 : -12), gy + 13, 6, color, light, 1.5);
+  twinkle(gx - 4, gy - 6, 8, x * 1.7 + y);
+}
+function drawBoardedEnd(px, py, w) {   // dark opening, nailed shut with boards and blocked with stones
+  const gw = w * TILE, cx = px + gw / 2;
+  ctx.beginPath(); ctx.moveTo(px + 4, py + TILE); ctx.lineTo(px + 4, py + 12); ctx.quadraticCurveTo(cx, py - 34, px + gw - 4, py + 12); ctx.lineTo(px + gw - 4, py + TILE); ctx.closePath(); fillStroke("#0f0913", 3);
+  for (const [y, rot] of [[-2, 0.1], [13, -0.13], [28, 0.06]]) {
+    ctx.save(); ctx.translate(cx, py + y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.rect(-gw / 2 - 3, -6, gw + 6, 12); fillStroke(PAL.wood, 2.5);
+    ctx.strokeStyle = PAL.woodDark; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-gw / 2 + 6, -1); ctx.lineTo(gw / 2 - 12, 1); ctx.stroke();
+    for (const nx of [-gw / 2 + 4, gw / 2 - 4]) { dot(nx, -2, 1.8, PAL.steelLight); dot(nx, 3, 1.8, PAL.steelLight); }
+    ctx.restore();
+  }
+  for (const [dx, r] of [[-36, 9], [-19, 11], [0, 9], [18, 11], [36, 9]]) { circ(cx + dx, py + TILE - 5, r, "#7a6a82", 2.2); dot(cx + dx - 3, py + TILE - 9, 2.2, "#9d8da5"); }
 }
 function drawCaveExit(px, py, x, y) {
   drawCaveFloor(px, py, x, y);
@@ -1745,6 +2250,77 @@ function drawMushrooms(px, py, x, y) {
     dot(ox - 3.5 * s, oy - 3 * s, 1.8 * s, "#fff"); dot(ox + 3 * s, oy - 4.5 * s, 1.6 * s, "#fff");
   }
 }
+/* ---- The sunlit clearing with the sword in the stone ---- */
+function drawSunSword(len) {   // grip at (0, 0), blade pointing up
+  ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(-2.6, -len + 5); ctx.lineTo(0, -len); ctx.lineTo(2.6, -len + 5); ctx.lineTo(3, -3); ctx.closePath(); fillStroke("#f2fbff", 1.5);
+  ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(0, -len + 5); ctx.strokeStyle = "#8fcdf0"; ctx.lineWidth = 1.2; ctx.stroke();
+  rr(-8, -4, 16, 3.6, 1.6); fillStroke(PAL.gold, 1.3);
+  ctx.beginPath(); ctx.rect(-1.7, -0.4, 3.4, 6.4); fillStroke("#a8322c", 1.1);
+  circ(0, 7.6, 2.8, PAL.gold, 1.2); dot(0, 7.6, 1.3, "#e2233a");
+}
+function drawGladeGround(sc) {   // pool of sunlight and the five diamonds in the grass
+  const cx = sc.sword[0] * TILE + 24, cy = sc.sword[1] * TILE + 28, p = state.pull;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.72);
+  const g = ctx.createRadialGradient(0, 0, 20, 0, 0, 215);
+  g.addColorStop(0, `rgba(255,246,170,${0.72 + Math.sin(time * 0.9) * 0.06})`); g.addColorStop(0.6, "rgba(255,242,160,.35)"); g.addColorStop(1, "rgba(255,240,150,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 215, 0, TAU); ctx.fill(); ctx.restore();
+  for (let i = 0; i < SWORD_GEMS; i++) {
+    const [x, y] = swordGemSpot(i), lit = i < state.swordGems;
+    if (lit) {
+      const r = 34 + Math.sin(time * 2.4 + i) * 4, gl = ctx.createRadialGradient(x, y, 3, x, y, r);
+      gl.addColorStop(0, "rgba(255,50,60,.75)"); gl.addColorStop(1, "rgba(255,50,60,0)"); ctx.fillStyle = gl; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ell(x, y + 3, 16, 11, "#8a7a5c", 2);                                // stone setting in the ground
+    drawGem(x, y, 11, lit ? "#e8283a" : "#54475a", lit ? "#ffa09a" : "#75677c", 2);
+    if (lit) twinkle(x - 4, y - 5, 8, i * 1.9);
+  }
+  if (p) {                                                              // red light runs from the diamonds to the stone
+    const k = Math.min(1, p.t / 1.1), a = Math.min(1, (3.4 - p.t) * 2);
+    if (a > 0) for (let i = 0; i < SWORD_GEMS; i++) {
+      const [x, y] = swordGemSpot(i);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (cx - x) * k, y + (cy - y) * k); ctx.lineCap = "round";
+      ctx.strokeStyle = `rgba(255,60,70,${0.45 * a})`; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = `rgba(255,220,210,${0.9 * a})`; ctx.lineWidth = 3.5; ctx.stroke(); ctx.lineCap = "butt";
+    }
+  }
+}
+function drawSwordStone(sc) {
+  const px = sc.sword[0] * TILE, py = sc.sword[1] * TILE, cx = px + 24, top = py + 10, p = state.pull;
+  shadow(cx, py + 43, 27, 7);
+  blob([[cx - 13, py + 29, 13], [cx + 13, py + 30, 12], [cx, py + 24, 15], [cx, py + 33, 13]], "#a9a3a0", 2.5);
+  ell(cx - 5, py + 19, 8, 3.5, "#c9c4c0", 0.01);
+  ctx.save(); ctx.fillStyle = "#6f9e4a";                                // moss
+  for (const [dx, dy, r] of [[-19, 33, 5], [-13, 37, 5], [17, 35, 5], [11, 39, 4], [20, 28, 3.5]]) { ctx.beginPath(); ctx.arc(cx + dx, py + dy, r, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  ell(cx, top + 4, 7, 2.6, "#4a4144", 1.2);                             // the slit
+  if (hasSunSword()) return;
+  const lift = p ? ease(Math.max(0, Math.min(1, (p.t - 1.1) / 1.6))) * 42 : 0, hy = top - 27 - lift;
+  const glow = ctx.createRadialGradient(cx, hy + 8, 3, cx, hy + 8, 44 + lift);
+  glow.addColorStop(0, `rgba(255,250,200,${p ? 0.95 : 0.6})`); glow.addColorStop(1, "rgba(255,250,200,0)");
+  ctx.fillStyle = glow; ctx.fillRect(cx - 90, hy - 82, 180, 180);
+  ctx.save(); ctx.beginPath(); ctx.rect(px - 40, py - 130, 130, 130 + 14); ctx.clip();
+  ctx.translate(cx, hy); ctx.rotate(Math.PI); ctx.scale(1.75, 1.75); drawSunSword(34); ctx.restore();
+  twinkle(cx - 9, hy + 3, 9, 1); twinkle(cx + 4, hy + 20, 7, 2.4);
+}
+function drawSunbeams(sc) {
+  const cx = sc.sword[0] * TILE + 24, cy = sc.sword[1] * TILE + 24;
+  const e = ctx.createRadialGradient(cx, cy, 170, cx, cy, 470);         // the forest around lies in shade
+  e.addColorStop(0, "rgba(16,34,40,0)"); e.addColorStop(1, "rgba(16,34,40,.62)"); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H);
+  for (const [x0, w0, x1, w1, s] of [[110, 34, -150, 90, 0], [180, 46, -40, 120, 1.6], [262, 30, 62, 80, 3.1], [322, 40, 150, 90, 4.4]]) {
+    const g = ctx.createLinearGradient(0, 0, 0, cy + 90), a = 0.3 + Math.sin(time * 0.7 + s) * 0.08;
+    g.addColorStop(0, `rgba(255,248,200,${a})`); g.addColorStop(0.75, `rgba(255,246,180,${a * 0.6})`); g.addColorStop(1, "rgba(255,246,180,0)");
+    ctx.beginPath(); ctx.moveTo(cx + x0, 0); ctx.lineTo(cx + x0 + w0, 0); ctx.lineTo(cx + x1 + w1 / 2, cy + 90); ctx.lineTo(cx + x1 - w1 / 2, cy + 90); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  }
+  for (let i = 0; i < 22; i++) {                                        // specks of dust dancing in the light
+    const t = (hash(i, 5) + time * 0.03 * (0.6 + hash(i, 6))) % 1, x = cx + (hash(i, 7) - .5) * 300 + Math.sin(time * 0.5 + i) * 14;
+    dot(x, cy + 110 - t * 330, 1.2 + hash(i, 8) * 1.4, `rgba(255,252,215,${Math.sin(t * Math.PI) * 0.85})`);
+  }
+  for (let i = 0; i < 3; i++) {                                         // butterflies
+    const a = time * (0.35 + i * 0.09) + i * 2.2, x = cx + Math.cos(a) * (140 + i * 30), y = cy + Math.sin(a * 1.7) * 80 - 10, f = 0.35 + Math.abs(Math.sin(time * 9 + i)) * 0.65;
+    for (const s of [-1, 1]) { ell(x + s * 4.5 * f, y - 2.5, 4.8 * f, 4.6, ["#ffd84a", "#7cc8ff", "#ff9ecb"][i], 1.2); ell(x + s * 3.6 * f, y + 3, 3.4 * f, 3.2, ["#ffb52e", "#4fa3e0", "#ff6fa3"][i], 1); }
+    ell(x, y, 1.2, 5, PAL.ink, 0.5);
+  }
+}
+
 function drawSign(px, py, x, y) {
   drawGrass(px, py, x, y);
   shadow(px + 24, py + 42, 10, 3);
@@ -1833,12 +2409,13 @@ function drawDarkOverlay() {   // gloomy tint, edge shadows and blinking eyes in
 }
 
 const TILE_ART = {
+  q: drawGrass, t: drawChest, l: drawLooseCoins, u: drawTunnel, d: drawDiamondRock, i: (px, py, x, y) => drawRock(px, py, x, y, true),
   c: drawGrass, f: drawFence, e: drawWheat, s: drawScarecrow,
   J: drawDarkTree, k: drawDarkWall, j: drawPath,
   Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall, N: drawGrass,
   A: drawGrass, w: drawGrass, v: drawGrass, p: drawCobble, U: drawCobble, X: drawCobble,
   G: drawGrass, F: drawFlowers, P: drawPath, T: drawTree, H: drawGrass,
-  R: (px, py, x, y) => drawRock(px, py, x, y, state.scene === "lair"),
+  R: (px, py, x, y) => drawRock(px, py, x, y, !!(SCENES[state.scene] || {}).cave),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
   L: drawCaveFloor, Q: drawGold, E: drawCaveExit,
 };
@@ -1898,6 +2475,7 @@ function drawKnight(cx, cy, dir, anim, moving) {
   shadow(cx, cy + 20, 15, 5);
   const longsword = (x, y, tilt) => {   // steel longsword, held point-up
     ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    if (hasSunSword()) { drawSunSword(33); twinkle(0, -26, 6, 0.5); ctx.restore(); return; }
     ctx.beginPath(); ctx.moveTo(-2.4, -3); ctx.lineTo(-2.4, -24); ctx.lineTo(0, -28); ctx.lineTo(2.4, -24); ctx.lineTo(2.4, -3); ctx.closePath();
     fillStroke(PAL.steelLight, 1.6);
     ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(0, -24); ctx.strokeStyle = PAL.steel; ctx.lineWidth = 1; ctx.stroke();
@@ -2019,9 +2597,25 @@ const LOOKS = {
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8b84a", 1.5);
     ctx.beginPath(); ctx.arc(cx, hy - 2, 12, Math.PI * 1.08, Math.PI * 1.92); ctx.closePath(); fillStroke("#4fa36b", 1.8);
     for (const dx of [-5, 0, 5]) dot(cx + dx, hy - 9 - (dx ? 0 : 2), 1.2, "#fff6e0"); } },
-  dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair, clean-shaven, with a smile
-    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#4a2c18", 1.5);
-    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
+  dad:    { body(cx, cy, by) {   // Lederhosen with embroidered braces, white shirt, knee socks
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.rect(cx + s * 6 - 3, cy + 9, 6, 5); fillStroke(PAL.skin, 1.5);
+      ctx.beginPath(); ctx.rect(cx + s * 6 - 3.2, cy + 13, 6.4, 6); fillStroke("#f1ead9", 1.5);
+      ell(cx + s * 6.8, cy + 20, 5, 2.8, "#4a2c18", 1.5);
+    }
+    rr(cx - 13, by - 5, 26, 18, 8); fillStroke("#ffffff");
+    ctx.beginPath(); ctx.moveTo(cx - 12, by + 5); ctx.lineTo(cx + 12, by + 5); ctx.lineTo(cx + 12.5, by + 14); ctx.lineTo(cx + 1.5, by + 14); ctx.lineTo(cx, by + 11); ctx.lineTo(cx - 1.5, by + 14); ctx.lineTo(cx - 12.5, by + 14); ctx.closePath(); fillStroke("#8a5a32", 2);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(cx + s * 7 - 1.8, by - 4, 3.6, 10); fillStroke("#8a5a32", 1.2); }
+    ctx.beginPath(); ctx.rect(cx - 6, by - 1, 12, 4); fillStroke("#8a5a32", 1.2);
+    dot(cx, by + 1, 1.3, "#ff8a8a"); dot(cx - 3.4, by + 1, 0.9, "#9be37c"); dot(cx + 3.4, by + 1, 0.9, "#9be37c");
+    rr(cx - 4, by + 6, 8, 4.5, 1.5); ctx.strokeStyle = "#e8c98a"; ctx.lineWidth = 1; ctx.stroke(); },
+    hat(cx, hy) {   // short hair, clean-shaven, with a smile, under a brown cowboy hat
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.0, Math.PI * 2.0); ctx.closePath(); fillStroke("#4a2c18", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 9.5, hy - 6); ctx.quadraticCurveTo(cx - 10, hy - 19, cx - 5, hy - 19.5); ctx.quadraticCurveTo(cx, hy - 15, cx + 5, hy - 19.5); ctx.quadraticCurveTo(cx + 10, hy - 19, cx + 9.5, hy - 6); ctx.closePath(); fillStroke("#9a6234", 2);
+    ctx.fillStyle = "#4a2c18"; ctx.fillRect(cx - 9, hy - 10.5, 18, 3.2);
+    ctx.beginPath(); ctx.moveTo(cx - 20, hy - 11); ctx.quadraticCurveTo(cx - 12, hy - 7, cx, hy - 7.5); ctx.quadraticCurveTo(cx + 12, hy - 7, cx + 20, hy - 11);
+    ctx.quadraticCurveTo(cx + 14, hy - 1.5, cx, hy - 3); ctx.quadraticCurveTo(cx - 14, hy - 1.5, cx - 20, hy - 11); ctx.closePath(); fillStroke("#9a6234", 2); } },
   smith:  { robe: "#6b5a4e", apron: "#3a2418", hat(cx, hy) {   // red headscarf
     ctx.beginPath(); ctx.arc(cx, hy - 1, 11.5, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); fillStroke("#c8413a", 1.5);
     circ(cx + 11, hy - 4, 2.5, "#c8413a", 1.2); } },
@@ -2039,7 +2633,8 @@ function drawPerson(cx, cy, look, dir) {
   const bob = Math.sin(time * 2 + cx) * 1.2;
   const hy = cy - 12 + bob;
   shadow(cx, cy + 20, 14, 5);
-  rr(cx - 13, cy - 5 + bob, 26, 24, 9); fillStroke(L.robe);
+  if (L.body) L.body(cx, cy, cy + bob);
+  else { rr(cx - 13, cy - 5 + bob, 26, 24, 9); fillStroke(L.robe); }
   if (L.apron) { rr(cx - 8, cy + bob, 16, 16, 5); fillStroke(L.apron, 2); }
   if (look === "wizard" || L.beard) ell(cx, hy + 8, 9, 7, L.beard || "#e6e6f0", 2);
   circ(cx, hy, 11, PAL.skin, 2);
@@ -2272,6 +2867,38 @@ const ANIMAL_ART = {
   hare: drawHare, boar: drawBoar, hedgehog: drawHedgehog, squirrel: drawSquirrel, owl: (x, y) => drawOwl(x, y), salamander: drawSalamander, cow: drawCow,
 };
 
+function drawNoseSmoke(cx, hy) {   // every few seconds a wisp curls out of each nostril, rolls up and fades
+  for (const s of [-1, 1]) {
+    const t = (time % 8 - (s < 0 ? 0.5 : 0)) / 4.2, size = s < 0 ? 0.68 : 1;   // the left wisp is smaller and a little later
+    if (t < 0 || t > 1) continue;
+    const grow = ease(Math.min(1, t / 0.6)), thin = Math.min(1, (1 - t) / 0.4) * size, N = 60, rise = t * t * 16;
+    const pts = [];
+    for (let i = 0; i <= N * grow; i++) {
+      const u = i / N;
+      let x, y;
+      if (u < 0.45) {                                // out of the nostril and up past the cheek
+        const k = u / 0.45, m = 1 - k;
+        x = m * m * m * 5 + 3 * m * m * k * 34 + 3 * m * k * k * 34 + k * k * k * 27;
+        y = m * m * m * 9 + 3 * m * m * k * 14 - 3 * m * k * k * 14 - k * k * k * 40;
+      } else {                                       // then round and round into a curl
+        const k = (u - 0.45) / 0.55, a = Math.PI + k * Math.PI * 2.7, r = 13 * (1 - k * 0.7);
+        x = 40 + Math.cos(a) * r; y = -40 + Math.sin(a) * r;
+      }
+      pts.push([cx + s * (x * (0.6 + size * 0.4) + Math.sin(time * 2 + u * 5 + s) * 2.5 * u), hy + (y < 0 ? y * size : y) - rise * u]);
+    }
+    ctx.lineCap = "round";
+    for (const [color, extra] of [["#8d87a0", 2.4], ["#ecebf3", 0]]) {      // thin at the nostril, billowing further up
+      ctx.strokeStyle = color;
+      for (let i = 1; i < pts.length; i++) {
+        const u = i / N;
+        ctx.lineWidth = Math.max(0.1, ((2.2 + Math.sin(Math.min(1, u * 1.15) * Math.PI) * 6.5) + extra) * thin);
+        ctx.beginPath(); ctx.moveTo(...pts[i - 1]); ctx.lineTo(...pts[i]); ctx.stroke();
+      }
+    }
+  }
+  ctx.lineCap = "butt";
+}
+
 function drawDragon(cx, cy) {
   const happy = state.dragonFriend;
   const breath = Math.sin(time * (happy ? 4 : 1.5)) * (happy ? 3 : 2);
@@ -2306,9 +2933,7 @@ function drawDragon(cx, cy) {
     }
     dot(cx + s * 16, hy + 4, 3, PAL.cheek);
   }
-  const p = (time * 0.7) % 1;
-  if (!happy && Math.floor(time * 0.7) % 2 === 0)
-    for (const s of [-1, 1]) dot(cx + s * (5 + p * 6), hy + 4 - p * 22, 2.5 + p * 4, `rgba(220,220,230,${0.8 - p * 0.8})`);
+  drawNoseSmoke(cx, hy);
 }
 
 /* =====================================================================
@@ -2369,6 +2994,18 @@ function drawVisual(p, cx, cy) {
     ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = h > 0 ? PAL.warn : "#8a7560"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("1 Zehner", bx, cy + 52);
     ctx.fillText(hidden ? "? Einer" : `${n} Einer`, hidden ? cx + 20 : cx - 40 + (perRow - 1) * 17, cy + 52);
+  } else if (v.kind === "times") {
+    // a rows of b dots. The hint splits them into easy rows (red) and the rest (blue); for 9 rows it adds a pale tenth
+    const g = 14.5, split = v.a === 9 || v.a === 5 ? v.a : v.a > 5 ? 5 : 2, gap = split < v.a ? 8 * h : 0;
+    const x0 = cx - (v.b - 1) * g / 2 - 2, y0 = cy + 1 - ((v.a - 1) * g + gap) / 2 - (v.a === 9 ? 8 : 0);
+    for (let r = 0; r < v.a; r++) for (let c = 0; c < v.b; c++)
+      circ(x0 + c * g, y0 + r * g + (r >= split ? gap : 0), 5.4, r >= split && h > 0 ? PAL.shield : "#e2433a", 1.4);
+    if (v.a === 9 && h > 0) { ctx.globalAlpha = 0.4 * h; for (let c = 0; c < v.b; c++) circ(x0 + c * g, y0 + 9 * g, 5.4, "#ffffff", 1.4); ctx.globalAlpha = 1; }
+    ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    if (split < v.a && h > 0.5) {
+      ctx.fillStyle = "#c2413d"; ctx.fillText(`${split} · ${v.b}`, x0 - 16, y0 + (split - 1) * g / 2);
+      ctx.fillStyle = PAL.shield; ctx.fillText(`${v.a - split} · ${v.b}`, x0 - 16, y0 + gap + (split + v.a - 1) * g / 2);
+    } else ctx.fillText(`${v.a} Reihen mit ${v.b}`, x0 - 16, cy + 1);
   } else if (v.kind === "share") {
     // carrots in a row above, baskets below; the hint deals out all but the last round
     const n = v.baskets * v.each, gap = Math.min(30, 500 / n), bx = i => cx + (i - (v.baskets - 1) / 2) * 170;
@@ -2414,6 +3051,7 @@ function wrapText(text, maxW) {
 
 function drawDialog() {
   const d = state.dialog; if (!d) return;
+  hit(0, 0, W, H, pressAction);
   const x = 24, y = H - 154, w = W - 48, h = 130;
   rr(x, y, w, h, 18); fillStroke(PAL.paper, 4);
   ctx.font = `bold 20px ${UI_FONT}`;
@@ -2439,6 +3077,7 @@ function drawDialog() {
 
 function drawPuzzle() {
   const p = state.puzzle; if (!p) return;
+  blockTaps();
   ctx.fillStyle = "rgba(43,29,20,.5)"; ctx.fillRect(0, 0, W, H);
   const x0 = 64, y0 = 22, w = 640, h = 536, cx = W / 2;
   const sx = p.shake > 0 ? Math.sin(p.shake * 70) * 10 * (p.shake / 0.4) : 0;
@@ -2480,14 +3119,39 @@ function drawPuzzle() {
     ctx.fillText("Richtig! Super gemacht!", cx, by + 84);
   } else if (p.showHint) {
     ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.warn;
-    ctx.fillText(p.tries > 1 ? "Noch einmal! Schau genau:" : "Fast! Schau mal:", cx, by + 72);
+    ctx.fillText(p.tries > 1 ? "Noch einmal! Schau genau:" : "Fast! Schau mal:", cx, by + 67);
     ctx.font = `21px ${UI_FONT}`; ctx.fillStyle = PAL.ink;
-    p.hint.forEach((ln, i) => ctx.fillText(ln, cx, by + 100 + i * 27));
+    p.hint.forEach((ln, i) => ctx.fillText(ln, cx, by + 94 + i * 25));
   }
-  ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.textBaseline = "middle";
-  ctx.fillText("Zahl tippen   ·   Enter = prüfen   ·   Esc = später", cx, y0 + h - 18);
+  if (!solved) {                                     // number pad: same as typing on the keyboard
+    for (let i = 0; i < 10; i++) { const n = String((i + 1) % 10); drawButton(x0 + 12 + i * 49, y0 + h - 58, 45, 48, n, "#ffffff", () => press(n)); }
+    drawDelete(x0 + 12 + 490, y0 + h - 58, 52, 48);
+    drawButton(x0 + 12 + 546, y0 + h - 58, 70, 48, "OK", p.input ? PAL.good : "#b9d8bd", () => press("enter"), { color: "#ffffff" });
+    drawClose(x0 + w - 10, y0 + 10);
+  }
   ctx.restore();
 }
+
+/* ---- Buttons that can be tapped or clicked ---- */
+function drawButton(x, y, w, h, label, fill, fn, { size = 24, color = PAL.ink } = {}) {
+  rr(x, y, w, h, 12); fillStroke(fill, 2.5);
+  ctx.font = `bold ${size}px ${UI_FONT}`; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+  hit(x - 2, y - 3, w + 4, h + 6, fn);
+}
+function drawDelete(x, y, w, h) {   // backspace key with a drawn arrow
+  drawButton(x, y, w, h, "", "#ffd6c9", () => press("back"));
+  const cx = x + w / 2, cy = y + h / 2;
+  ctx.beginPath(); ctx.moveTo(cx + 12, cy); ctx.lineTo(cx - 10, cy); ctx.moveTo(cx - 3, cy - 7); ctx.lineTo(cx - 11, cy); ctx.lineTo(cx - 3, cy + 7);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5; ctx.stroke();
+}
+function drawClose(cx, cy) {        // round × in a panel's corner, same as Esc
+  circ(cx, cy, 19, "#e2433a", 3);
+  ctx.beginPath(); ctx.moveTo(cx - 7, cy - 7); ctx.lineTo(cx + 7, cy + 7); ctx.moveTo(cx + 7, cy - 7); ctx.lineTo(cx - 7, cy + 7);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.stroke();
+  hit(cx - 28, cy - 28, 56, 56, () => press("esc"));
+}
+const blockTaps = () => hit(0, 0, W, H, () => {});   // a panel is open: taps beside it do nothing
 
 /* ---- Money and shopping UI ---- */
 function drawTaler(x, y, r) {
@@ -2519,6 +3183,10 @@ function drawItemIcon(name, x, y, s = 1) {
       ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(9, -8); ctx.lineTo(11, 2); ctx.closePath(); fillStroke("#ffe38a", 1.8);
       ctx.beginPath(); ctx.rect(-11, 2, 22, 8); fillStroke(PAL.gold, 1.8); dot(-5, 6, 1.8, PAL.goldDark); dot(3, 5, 1.5, PAL.goldDark); dot(7, 8, 1.2, PAL.goldDark); break;
     case "Karotten": drawCarrot(-4, 0, 0.95); drawCarrot(5, 1, 0.95); break;
+    case "Hammer":
+      ctx.save(); ctx.rotate(0.6);
+      ctx.beginPath(); ctx.rect(-2.2, -4, 4.4, 17); fillStroke(PAL.wood, 1.6);
+      rr(-9, -11, 18, 8, 2); fillStroke(PAL.steel, 1.8); ctx.restore(); break;
     case "Apfel": circ(0, 2, 9, "#e2433a", 1.8); ell(3, -8, 4, 2, "#3f9a4a", 1.2, -0.5); dot(-3, -1, 2, "#ff9a90"); break;
     case "Seil":
       for (const r of [10, 7, 4]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#d9b26a"; ctx.lineWidth = 2.5; ctx.stroke(); } break;
@@ -2561,9 +3229,11 @@ function drawWorldCoins(sc) {
 
 function drawShopPanel() {
   const sh = state.shop; if (!sh) return;
+  blockTaps();
   const s = SHOPS[sh.key];
   ctx.fillStyle = "rgba(43,29,20,.5)"; ctx.fillRect(0, 0, W, H);
-  const x0 = 124, y0 = 50, w = 520, h = 470, cx = W / 2;
+  const more = s.items.length > 3, gap = more ? 66 : 76, rowH = more ? 58 : 62, dy = more ? 32 : 0;   // four items sit closer together
+  const x0 = 124, y0 = 50 - dy / 2, w = 520, h = 470 + dy, cx = W / 2;
   rr(x0, y0, w, h, 24); fillStroke(PAL.paper, 5);
   ctx.font = `bold 22px ${UI_FONT}`;
   const tw = ctx.measureText(s.title).width + 36;
@@ -2571,25 +3241,28 @@ function drawShopPanel() {
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.title, cx, y0 + 4);
   ctx.font = `20px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Was möchtest du kaufen?", cx, y0 + 50);
   s.items.forEach(([name, price], i) => {
-    const y = y0 + 80 + i * 76, sel = i === sh.sel, owned = has(name);
-    rr(x0 + 30, y, w - 60, 62, 14); fillStroke(sel ? "#ffe9a8" : "#ffffff", sel ? 3.5 : 2);
+    const y = y0 + 80 + i * gap, sel = i === sh.sel, owned = has(name);
+    rr(x0 + 30, y, w - 60, rowH, 14); fillStroke(sel ? "#ffe9a8" : price === null ? "#efe8da" : "#ffffff", sel ? 3.5 : 2);
+    hit(x0 + 30, y, w - 60, rowH, () => { sh.sel = i; sh.msg = null; press("enter"); });
     if (sel && Math.sin(time * 6) > -0.4) {
       ctx.beginPath(); ctx.moveTo(x0 + 12, y + 20); ctx.lineTo(x0 + 24, y + 31); ctx.lineTo(x0 + 12, y + 42); ctx.closePath(); ctx.fillStyle = s.roof; ctx.fill();
     }
     drawItemIcon(name, x0 + 68, y + 31, 1.3);
     ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.fillText(name, x0 + 100, y + 32);
     ctx.textAlign = "right";
-    if (owned) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.good; ctx.fillText("gekauft ✓", x0 + w - 50, y + 32); }
+    if (price === null) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = "#a08a72"; ctx.fillText("ausverkauft", x0 + w - 50, y + 32); }
+    else if (owned) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.good; ctx.fillText("gekauft ✓", x0 + w - 50, y + 32); }
     else { ctx.font = `bold 22px ${UI_FONT}`; ctx.fillText(`${price} Taler`, x0 + w - 50, y + 32); drawTaler(x0 + w - 50 - ctx.measureText(`${price} Taler`).width - 16, y + 31, 9); }
   });
   ctx.textAlign = "center";
   ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink;
   const have = `Du hast ${state.taler} Taler`, hw = ctx.measureText(have).width;
-  ctx.fillText(have, cx + 16, y0 + 331);
-  drawTaler(cx + 16 - hw / 2 - 20, y0 + 330, 12);
-  if (sh.msg) { ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.warn; ctx.fillText(sh.msg, cx, y0 + 375); }
+  ctx.fillText(have, cx + 16, y0 + 331 + dy);
+  drawTaler(cx + 16 - hw / 2 - 20, y0 + 330 + dy, 12);
+  if (sh.msg) { ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.warn; ctx.fillText(sh.msg, cx, y0 + 372 + dy); }
   ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560";
-  ctx.fillText("↑ ↓ aussuchen   ·   Enter = kaufen   ·   Esc = gehen", cx, y0 + h - 22);
+  ctx.fillText("Antippen zum Kaufen   ·   oder ↑ ↓ und Enter, Esc = gehen", cx, y0 + h - 22);
+  drawClose(x0 + w - 8, y0 + 8);
 }
 
 function drawPill(text, cx, cy, size, alpha, bg = PAL.paper) {
@@ -2602,24 +3275,58 @@ function drawPill(text, cx, cy, size, alpha, bg = PAL.paper) {
   ctx.restore();
 }
 
+// Norden is always up, because the maps never turn. The letter for the way Shark faces lights up.
+function drawCompass(cx, cy) {
+  const dir = state.crossing ? state.crossing.dir : player.dir;
+  circ(cx, cy, 40, PAL.gold, 3); circ(cx, cy, 35, PAL.paper, 1.5);
+  for (let i = 0; i < 4; i++) {                       // pale star behind the needle
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    dot(cx + Math.cos(a) * 22, cy + Math.sin(a) * 22, 1.8, "#d9c39a");
+  }
+  for (const [s, color] of [[-1, "#e2433a"], [1, "#c9cdd4"]]) {   // needle: the red half points to Norden
+    ctx.beginPath(); ctx.moveTo(cx - 4.5, cy); ctx.lineTo(cx, cy + s * 14); ctx.lineTo(cx + 4.5, cy); ctx.closePath(); fillStroke(color, 1.5);
+  }
+  circ(cx, cy, 2.2, PAL.gold, 1.2);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [d, letter] of [["up", "N"], ["right", "O"], ["down", "S"], ["left", "W"]]) {
+    const x = cx + DIRS[d][0] * 25, y = cy + DIRS[d][1] * 25, lit = d === dir;
+    if (lit) circ(x, y, 10.5, PAL.gold, 2);
+    ctx.font = `bold ${lit ? 16 : 14}px ${UI_FONT}`; ctx.fillStyle = lit ? PAL.ink : "#8a7560"; ctx.fillText(letter, x, y + 1);
+  }
+}
+
+function drawMusicButton(cx, cy) {   // a note; crossed out while the music is off
+  circ(cx, cy, 17, music.on ? PAL.paper : "#d8cdb8", 2.5);
+  const c = music.on ? PAL.ink : "#8a7560";
+  ell(cx - 4.5, cy + 6, 3.8, 2.9, c, 0.5, -0.3); ell(cx + 6, cy + 4, 3.8, 2.9, c, 0.5, -0.3);
+  ctx.beginPath(); ctx.moveTo(cx - 1.4, cy + 5); ctx.lineTo(cx - 1.4, cy - 7); ctx.lineTo(cx + 9.2, cy - 9); ctx.lineTo(cx + 9.2, cy + 3);
+  ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 1.4, cy - 6); ctx.lineTo(cx + 9.2, cy - 8); ctx.lineWidth = 4; ctx.stroke();
+  if (!music.on) { ctx.beginPath(); ctx.moveTo(cx - 11, cy + 11); ctx.lineTo(cx + 11, cy - 11); ctx.strokeStyle = "#e2433a"; ctx.lineWidth = 3.5; ctx.stroke(); }
+  hit(cx - 24, cy - 22, 48, 46, toggleMusic);
+}
+
 function drawHUD() {
   ctx.save(); ctx.globalAlpha = 0.85;
   ctx.font = `bold 14px ${UI_FONT}`;
-  const t = "Pfeiltasten: laufen   ·   Leertaste: sprechen";
+  const t = input.pointer ? "Tipp an, wohin du gehen oder mit wem du sprechen willst" : "Pfeiltasten: laufen   ·   Leertaste: sprechen";
   rr(10, 10, ctx.measureText(t).width + 24, 28, 14); fillStroke(PAL.paper, 2);
   ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, 22, 25);
   ctx.restore();
   drawWallet();
+  drawCompass(W - 46, 46);
+  drawMusicButton(W - 46, 110);
   // riddle progress stars once she has met the dragon
   if (state.metDragon) {
+    rr(W - 192, 9, 98, 32, 16); fillStroke(PAL.paper, 2);
     for (let i = 0; i < 3; i++) {
-      starPath(W - 90 + i * 30, 25, 12, 5.5);
+      starPath(W - 172 + i * 29, 25, 12, 5.5);
       fillStroke(i < state.riddlesSolved ? PAL.gold : "rgba(255,246,224,.6)", 2);
     }
   }
   if (state.saveNote) {
     const { t, ok } = state.saveNote;
-    drawPill(ok ? "Gespeichert!" : "Nicht gespeichert!", W - 86, 62, 14, Math.min(1, t * 5, (1.8 - t) * 3), ok ? "#c9f2c4" : "#ffd0a8");
+    drawPill(ok ? "Gespeichert!" : "Nicht gespeichert!", W - 152, 58, 14, Math.min(1, t * 5, (1.8 - t) * 3), ok ? "#c9f2c4" : "#ffd0a8");
   }
   if (state.toast) {
     const t2 = state.toast.t;
@@ -2632,13 +3339,17 @@ function drawHUD() {
 }
 
 function drawCrossingPanel() {
-  const c = state.crossing; if (!c || c.step >= 3 || c.sink !== null) return;
+  const c = state.crossing; if (!c) return;
+  blockTaps();
+  if (c.step >= 3 || c.sink !== null) return;
+  stoneHits.forEach(h => hit(...h));
   const cx = W / 2;
   rr(cx - 250, 444, 500, 118, 22); fillStroke(PAL.paper, 4);
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = PAL.ink;
   ctx.font = `bold 18px ${UI_FONT}`; ctx.fillText(`Rechnung ${c.step + 1} von 3: Welcher Stein ist richtig?`, cx, 466);
   ctx.font = "bold 44px Georgia, serif"; ctx.fillStyle = "#c2413d"; ctx.fillText(c.sums[c.step].q, cx, 506);
-  ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.fillText("↑ ↓ Stein aussuchen   ·   Leertaste = hüpfen   ·   Esc = zurück ans Ufer", cx, 544);
+  ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.fillText("Tipp den richtigen Stein an   ·   oder ↑ ↓ und Leertaste", cx, 544);
+  if (!c.hop) drawClose(cx + 244, 450);
 }
 
 function drawParticles() {
@@ -2655,6 +3366,7 @@ function drawParticles() {
 
 function drawCelebration() {
   const c = state.celebrate; if (!c) return;
+  hit(0, 0, W, H, () => { if (c.t > 1.5) pressAction(); });
   const a = Math.min(1, c.t * 2, (8 - c.t) * 2);
   ctx.save(); ctx.globalAlpha = Math.max(0, a);
   rr(W / 2 - 300, 370, 600, 170, 26); fillStroke("#ffe9a8", 5);
@@ -2669,6 +3381,7 @@ function drawCelebration() {
 const PORTRAIT = new Image();   // Shark's picture; the image data is embedded at the very end of this file
 
 function drawTitle() {
+  hit(0, 0, W, H, pressAction);
   ctx.fillStyle = "rgba(43,29,20,.55)"; ctx.fillRect(0, 0, W, H);
   rr(36, 36, W - 72, H - 72, 28); fillStroke(PAL.paper, 5);
   // framed portrait on the left
@@ -2690,7 +3403,7 @@ function drawTitle() {
   ctx.save(); ctx.translate(cx - 70, 380); ctx.scale(2, 2); drawKnight(0, 0, "down", 0, false); ctx.restore();
   ctx.save(); ctx.translate(cx + 72, 374); ctx.scale(0.75, 0.75); drawDragon(0, 0); ctx.restore();
   if (Math.sin(time * 4) > -0.3) {
-    ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Drück die LEERTASTE!", cx, 486);
+    ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Tippen oder LEERTASTE drücken!", cx, 486);
   }
 }
 
@@ -2709,6 +3422,7 @@ function drawSaveIcon(key, x, y, r) {   // a round badge with a picture from the
 }
 
 function drawMenuPanel(title, color, footer) {
+  blockTaps();
   ctx.fillStyle = "rgba(43,29,20,.55)"; ctx.fillRect(0, 0, W, H);
   rr(64, 22, 640, 536, 24); fillStroke(PAL.paper, 5);
   ctx.font = `bold 22px ${UI_FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2729,6 +3443,7 @@ function drawTrash(x, y, color) {
 function drawSlotCard(save, i, y, m) {
   const x = 94, w = 580, h = 124, sel = i === m.sel, cy = y + h / 2;
   rr(x, y, w, h, 18); fillStroke(sel ? "#ffe9a8" : "#ffffff", sel ? 4 : 2);
+  hit(x, y, w, h, () => { m.sel = i; m.trash = false; press("enter"); });
   ctx.textBaseline = "middle";
   if (!save) {
     circ(x + 60, cy, 38, sel ? PAL.paper : "#f3ead6", 2);
@@ -2750,32 +3465,39 @@ function drawSlotCard(save, i, y, m) {
   const trash = sel && m.trash;
   rr(x + w - 76, cy - 28, 56, 56, 14); fillStroke(trash ? "#ffb3a8" : sel ? PAL.paper : "#ffffff", trash ? 4 : 2);
   drawTrash(x + w - 48, cy + 1, trash ? "#e2433a" : "#c9cdd4");
+  hit(x + w - 84, cy - 36, 72, 72, () => { m.sel = i; m.trash = true; press("enter"); });
 }
 
 function drawMenu() {
   const m = state.menu, cx = W / 2;
   if (m.mode === "new") {
-    drawMenuPanel("Neues Spiel", PAL.good, "Name tippen   ·   Pfeiltasten = Bild aussuchen   ·   Enter = los!   ·   Esc = zurück");
-    ctx.fillStyle = PAL.ink; ctx.font = `bold 24px ${UI_FONT}`; ctx.fillText("Wie heißt du?", cx, 76);
-    rr(cx - 150, 98, 300, 60, 14); fillStroke("#ffffff", 3.5);
-    ctx.font = `bold 34px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText(m.name, cx, 130);
-    if (Math.sin(time * 7) > 0) ctx.fillRect(cx + ctx.measureText(m.name).width / 2 + 3, 112, 3, 32);
-    if (m.msg) { ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.warn; ctx.fillText(m.msg, cx, 178); }
-    ctx.font = `bold 22px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Such dir ein Bild aus:", cx, 214);
+    drawMenuPanel("Neues Spiel", PAL.good, "Tippe auf die Buchstaben und ein Bild   ·   oder nimm Tastatur, ← → und Enter");
+    ctx.fillStyle = PAL.ink; ctx.font = `bold 22px ${UI_FONT}`; ctx.fillText(m.msg || "Wie heißt du?", cx, 66);
+    rr(cx - 150, 84, 300, 54, 14); fillStroke("#ffffff", 3.5);
+    ctx.font = `bold 32px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText(m.name, cx, 113);
+    if (Math.sin(time * 7) > 0) ctx.fillRect(cx + ctx.measureText(m.name).width / 2 + 3, 96, 3, 30);
+    ctx.font = `bold 18px ${UI_FONT}`; ctx.fillText("Such dir ein Bild aus:", cx, 160);
     SAVE_ICONS.forEach((key, i) => {
-      const x = cx + (i % 4 - 1.5) * 130, y = 296 + Math.floor(i / 4) * 130, sel = i === m.icon;
-      rr(x - 57, y - 57, 114, 114, 18); fillStroke(sel ? "#ffe9a8" : "#ffffff", sel ? 4.5 : 2);
-      drawSaveIcon(key, x, y, 42);
+      const x = cx + (i - 3.5) * 75, y = 212, sel = i === m.icon;
+      rr(x - 35, y - 35, 70, 70, 14); fillStroke(sel ? "#ffe9a8" : "#ffffff", sel ? 4 : 2);
+      drawSaveIcon(key, x, y, 27);
+      hit(x - 37, y - 37, 74, 74, () => { m.icon = i; sfx.blip(); });
     });
+    ["QWERTZUIOPÜ", "ASDFGHJKLÖÄ", "YXCVBNMß-"].forEach((row, r) => [...row].forEach((c, i) =>
+      drawButton(cx - 300 + i * 55, 264 + r * 62, 50, 54, c, "#ffffff", () => press("ch:" + c.toLocaleLowerCase("de")))));
+    drawDelete(cx - 300 + 9 * 55, 264 + 2 * 62, 105, 54);
+    drawButton(cx - 90, 456, 180, 58, "Los!", m.name.trim() ? PAL.good : "#b9d8bd", () => press("enter"), { size: 28, color: "#ffffff" });
+    drawClose(694, 32);
     return;
   }
-  drawMenuPanel("Wähle dein Spiel", PAL.shield, "↑ ↓ aussuchen   ·   Enter = spielen" + (m.slots[m.sel] ? "   ·   → Mistkübel = löschen" : ""));
+  drawMenuPanel("Wähle dein Spiel", PAL.shield, "Antippen   ·   oder ↑ ↓ und Enter" + (m.slots[m.sel] ? ", → Mistkübel = löschen" : ""));
   if (!saves.works) {
     ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = PAL.warn;
     ctx.fillText("Achtung: Dieser Browser kann deine Spiele leider nicht speichern.", cx, 64);
   }
   m.slots.forEach((save, i) => drawSlotCard(save, i, 82 + i * 146, m));
   if (m.mode !== "delete") return;
+  blockTaps();
   const save = m.slots[m.sel];                       // "are you sure?" box
   ctx.fillStyle = "rgba(43,29,20,.55)"; ctx.fillRect(0, 0, W, H);
   rr(cx - 240, 150, 480, 270, 24); fillStroke(PAL.paper, 5);
@@ -2787,6 +3509,7 @@ function drawMenu() {
     const x = cx + (i ? 112 : -112), sel = m.yes === yes;
     rr(x - 100, 334, 200, 56, 16); fillStroke(sel ? color : "#ffffff", sel ? 4 : 2);
     ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = sel ? "#fff" : PAL.ink; ctx.fillText(t, x, 363);
+    hit(x - 100, 334, 200, 56, () => { m.yes = yes; press("enter"); });
   });
 }
 
@@ -2812,6 +3535,8 @@ function drawHero({ x, y, lift, sink }) {
 function drawWorld(sc, withPlayer) {
   drawMap(sc);
   if (sc.crossing) drawStones(sc.crossing);
+  if (sc.sword) drawGladeGround(sc);
+  if (withPlayer) drawWalkMark();
   const drawables = (sc.npcs || []).map(n => {
     const t = n.t === undefined ? 1 : n.t;     // wandering animals glide between tiles
     const nx = n.fx === undefined ? n.x : n.fx + (n.x - n.fx) * t;
@@ -2825,16 +3550,51 @@ function drawWorld(sc, withPlayer) {
   });
   if (withPlayer) { const spot = heroSpot(); drawables.push({ y: spot.y, draw: () => drawHero(spot) }); }
   if (sc.chase) drawables.push(...chaseDrawables());
+  if (sc.sword) drawables.push({ y: sc.sword[1], draw: () => drawSwordStone(sc) });
   if (withPlayer) drawWorldCoins(sc);
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
-  if (sc.dark) drawDarkOverlay(); else if (sc.forest) drawFireflies();
-  if (withPlayer && has("Laterne") && (sc.forest || state.scene === "lair")) {   // warm lantern glow
+  if (sc.dark) drawDarkOverlay(); else if (sc.glade) drawSunbeams(sc); else if (sc.forest) drawFireflies();
+  if (withPlayer) drawEagle();
+  if (withPlayer && has("Laterne") && (sc.forest || sc.cave)) {   // warm lantern glow
     const px = (player.fromX + (player.x - player.fromX) * player.t) * TILE + 24;
     const py = (player.fromY + (player.y - player.fromY) * player.t) * TILE + 24;
     const g = ctx.createRadialGradient(px, py, 4, px, py, 90);
     g.addColorStop(0, "rgba(255,220,120,.35)"); g.addColorStop(1, "rgba(255,220,120,0)");
     ctx.fillStyle = g; ctx.fillRect(px - 90, py - 90, 180, 180);
   }
+}
+
+function drawEagle() {   // golden eagle seen from above, with its shadow gliding over the ground
+  if (eagle.t === null) return;
+  const at = t => [eagle.side > 0 ? -130 + t * (W + 260) : W + 130 - t * (W + 260), eagle.y0 + (eagle.y1 - eagle.y0) * t + Math.sin(t * Math.PI) * eagle.bend];
+  const [x, y] = at(eagle.t), [x2, y2] = at(eagle.t + 0.01), turn = Math.atan2(y2 - y, x2 - x);
+  const secs = eagle.t * 6.5, flap = secs % 3 < 1.1 ? 0.82 + Math.cos(secs % 3 / 1.1 * TAU * 2) * 0.18 : 1;   // two wing beats, then gliding
+  const wings = () => {
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(1, s * flap);
+      ctx.beginPath(); ctx.moveTo(15, 5); ctx.quadraticCurveTo(25, 34, 12, 60);
+      for (const [fx, fy, nx, ny] of [[9, 79, 5, 63], [0, 80, -1, 61], [-9, 76, -7, 56], [-17, 68, -13, 48]]) { ctx.lineTo(fx, fy); ctx.lineTo(nx, ny); }   // finger feathers
+      ctx.quadraticCurveTo(-19, 28, -12, 5); ctx.closePath();
+      ctx.restore();
+      paintWing(s);
+    }
+  };
+  const tail = () => { ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-38, -13); ctx.quadraticCurveTo(-43, 0, -38, 13); ctx.lineTo(-14, 5); ctx.closePath(); };
+  let paintWing = () => ctx.fill();
+  ctx.save(); ctx.translate(x + 26, y + 92); ctx.rotate(turn); ctx.scale(0.8, 0.8); ctx.fillStyle = "rgba(30,20,20,.2)";   // shadow
+  wings(); tail(); ctx.fill(); ctx.beginPath(); ctx.ellipse(3, 0, 25, 8, 0, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn);
+  tail(); fillStroke("#8a5c34", 2.2);
+  ctx.beginPath(); ctx.moveTo(-34, -12); ctx.quadraticCurveTo(-39, 0, -34, 12); ctx.strokeStyle = "#f1e4c8"; ctx.lineWidth = 3; ctx.stroke();
+  paintWing = s => {
+    fillStroke("#6e4526", 2.2);
+    ctx.save(); ctx.scale(1, s * flap); ctx.beginPath(); ctx.moveTo(10, 8); ctx.quadraticCurveTo(16, 32, 7, 52); ctx.strokeStyle = "#a87545"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke(); ctx.restore();
+  };
+  wings(); ctx.lineCap = "butt";
+  ell(1, 0, 20, 8.5, "#7c5130", 2.2);
+  ctx.beginPath(); ctx.moveTo(29, -3.5); ctx.quadraticCurveTo(39, -1, 37, 2.5); ctx.lineTo(29, 3.5); ctx.closePath(); fillStroke("#ffc93c", 1.6);
+  ell(23, 0, 8.5, 6.8, "#d9a24e", 2); dot(26, -3.4, 1.4, PAL.ink); dot(26, 3.4, 1.4, PAL.ink);
+  ctx.restore();
 }
 
 function drawFireflies() {   // little glowing dots drifting through the forest
@@ -2847,9 +3607,17 @@ function drawFireflies() {   // little glowing dots drifting through the forest
   }
 }
 
+function drawWalkMark() {   // a ring where she is heading
+  if (!state.walk) return;
+  const { x, y, t } = state.walk.mark, r = 13 + Math.sin(t * 7) * 2.5;
+  ctx.beginPath(); ctx.ellipse(x, y + 10, r, r * 0.6, 0, 0, TAU);
+  ctx.strokeStyle = "rgba(58,36,24,.55)"; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 3; ctx.stroke();
+}
+
 function render() {
-  if (state.scene === "title") { drawWorld(SCENES.village, false); state.menu ? drawMenu() : drawTitle(); }
-  else { drawWorld(scene(), true); drawHUD(); drawCrossingPanel(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
+  hits = [];
+  if (state.scene === "title") { drawWorld(SCENES.village, false); state.menu ? drawMenu() : drawTitle(); drawMusicButton(W - 22, 22); }
+  else { hit(0, 0, W, H, (x, y) => worldTap(x, y)); drawWorld(scene(), true); drawHUD(); drawCrossingPanel(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
   drawParticles();
   if (fade.alpha > 0) { ctx.fillStyle = `rgba(43,29,20,${fade.alpha})`; ctx.fillRect(0, 0, W, H); }
 }
@@ -2865,6 +3633,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now; time += dt;
   update(dt);
+  music.update(state.scene === "title" ? "title" : "game", !!state.puzzle);
   render();
   input.pressed.clear();
   input.typed.length = 0;
