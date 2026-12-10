@@ -91,6 +91,9 @@ const sfx = (() => {
     wrong()   { tone(330, 0.18, { vol: 0.12 }); tone(262, 0.28, { vol: 0.12, delay: 0.15 }); },
     gate()    { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, 0.3, { vol: 0.12, delay: i * 0.08 })); },
     whoosh()  { tone(180, 0.45, { vol: 0.07, slide: 3 }); },
+    splash()  { tone(700, 0.25, { vol: 0.1, slide: 0.2 }); tone(300, 0.4, { type: "triangle", vol: 0.1, delay: 0.1, slide: 0.4 }); },
+    hop()     { tone(420, 0.16, { type: "triangle", vol: 0.09, slide: 1.7 }); },
+    moo()     { tone(150, 0.7, { type: "sawtooth", vol: 0.05, slide: 0.75 }); },
     roar()    { tone(95, 0.55, { type: "sawtooth", vol: 0.06, slide: 1.7 }); },
     fanfare() { [[523, 0], [523, .13], [523, .26], [659, .4], [784, .65], [659, .85], [784, .98], [1047, 1.15]]
                   .forEach(([f, d]) => tone(f, 0.32, { type: "square", vol: 0.05, delay: d })); },
@@ -108,8 +111,9 @@ const sfx = (() => {
            A barn  w pool  v vegetable garden  (multi-tile blocks)
            p cobblestones  U shop (2x2, which shop comes from `shops`)  X fountain (2x2)
            J dark crooked tree  k dark mossy wall  j scary iron gate (2 wide, locked for now)
+           c cow barn (4x3)  f wooden fence  e wheat  s scarecrow
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s"]);
 const hero = () => CONFIG.heroName;
 
 /* ---- Shops in Gföhl's market square. Prices are in Taler and all under 10.
@@ -145,6 +149,7 @@ const ANIMALS = {
   hedgehog:   { name: "Igel",            lines: ["Der kleine Igel rollt sich zu einer stacheligen Kugel ein."] },
   squirrel:   { name: "Eichhörnchen",    lines: ["Das Eichhörnchen hält eine Haselnuss fest. Knack!"] },
   owl:        { name: "Uhu",             lines: ["Uhuuu! Der Uhu dreht seinen Kopf ganz weit herum."] },
+  cow:        { name: "Kuh",             lines: ["Muuuh! Die Kuh kaut gemütlich ihr Gras.", "Um den Hals trägt sie eine kleine Glocke. Bim, bim!"] },
   salamander: { name: "Feuersalamander", lines: ["Ein Feuersalamander! Schwarz mit gelben Flecken.", "Er mag es feucht und kühl, so wie hier am Bach."] },
 };
 function animal(kind, x, y, wander = true) {
@@ -227,12 +232,12 @@ const SCENES = {
     npcs: [
       { x: 11, y: 5, name: "Papa", look: "dad", color: "#5b8c3a",
         talk: () => state.dragonFriend
-          ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen."] }
-          : { lines: ["Pass gut auf dich auf, kleine Ritterin.", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!", "Bei der Freundlichen Burg und im Flussdorf hast du auch gut nachgedacht. Das schaffst du!"] } },
+          ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen.", "Und Valeria Isabella hört sicher auch ganz gespannt zu!"] }
+          : { lines: ["Pass gut auf dich auf, kleine Ritterin.", "Wenn deine kleine Schwester größer ist, erzählst du ihr von all deinen Abenteuern!", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!", "Bei der Freundlichen Burg und im Flussdorf hast du auch gut nachgedacht. Das schaffst du!"] } },
       { x: 10, y: 5, name: "Mama", look: "mom", color: "#d0569a",
         talk: () => state.dragonFriend
-          ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`] }
-          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Heute Abend erzählst du mir wieder eine Geschichte von Königen und Burgen, ja?", "Und komm pünktlich zum Abendessen heim!"] } },
+          ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`, "Schau, Valeria Isabella lächelt im Schlaf. Sie ist auch stolz auf ihre große Schwester!"] }
+          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Pssst... deine kleine Schwester Valeria Isabella schläft gerade in meinem Arm.", "Heute Abend erzählst du mir wieder eine Geschichte von Königen und Burgen, ja?", "Und komm pünktlich zum Abendessen heim!"] } },
     ],
     signs: { "5,3": "Litschgraben" },
     coins: [[4, 8], [12, 2]],
@@ -325,8 +330,8 @@ const SCENES = {
       "YYGGbGGPGGGYYYYY",
       "YGGGGGGPGGOGGYYY",
       "YGOGGGGPPPPGGGGY",
-      "YYGGFGGGGGPGGbGY",
-      "YbGGGGGGGGPPPPPP",
+      "YYGGFGGGZGPGGbGY",
+      "PPPPPPPPPPPPPPPP",
       "YGGGOGGGFGGGGGGY",
       "YYGGGGbGGGGOGGYY",
       "YGGFGWWGGGGGGGGY",
@@ -336,10 +341,95 @@ const SCENES = {
     ],
     npcs: [ animal("squirrel", 12, 7), animal("hedgehog", 3, 9), animal("hare", 9, 2) ],
     coins: [[2, 2]],
+    signs: { "8,4": "Nach oben: Felsensteig und Drachenberg.  Nach links: der große Fluss und die Bauernhöfe." },
     warps: [
+      { x: 0, y: 5, to: "river", tx: 14, ty: 5, dir: "left" },
       { x: 15, y: 5, to: "forestSouth", tx: 1, ty: 5, dir: "right" },
       { x: 7, y: 0, to: "forestNW", tx: 7, ty: 10, dir: "up" },
     ],
+  },
+  river: {
+    title: "Der große Fluss",
+    map: [
+      "TTTTWWWWWWWYYYYY",
+      "TTGGWWWWWWWGGYYY",
+      "TGGGWWWWWWWGGGYY",
+      "TGFGWWWWWWWGOGGY",
+      "TGGGWWWWWWWGZGGY",
+      "PPPPWWWWWWWPPPPP",
+      "TZGGWWWWWWWGGGGY",
+      "TGGFWWWWWWWGFGbY",
+      "TGGGWWWWWWWGGGGY",
+      "TTGGWWWWWWWGGGYY",
+      "TTGGWWWWWWWGYYYY",
+      "TTTTWWWWWWWYYYYY",
+    ],
+    // Stepping stones: three columns with three stones each, see startCrossing
+    crossing: { cols: [9, 7, 5], rows: [3, 5, 7], east: [11, 5], west: [3, 5] },
+    npcs: [ animal("salamander", 13, 8) ],
+    signs: {
+      "12,4": "Der große Fluss. Nur ein Stein in jeder Reihe trägt dich. Rechne gut! Stell dich ans Ufer und drück die Leertaste.",
+      "1,6": "Nach links: die Bauernhöfe.  Nach rechts: über die Steine zum Birkenhain.",
+    },
+    warps: [
+      { x: 15, y: 5, to: "forestWest", tx: 1, ty: 5, dir: "right" },
+      { x: 0, y: 5, to: "farmCows", tx: 14, ty: 5, dir: "left" },
+    ],
+  },
+  farmCows: {
+    title: "Der Kuhhof von Franz", chase: true,
+    map: [
+      "TTTTTTTTTTTTTTTT",
+      "TGGGGGGeeeeeeeeT",
+      "TGccccGGGFGHHGGT",
+      "TGccccGGGGGHHGGT",
+      "TGccccGGGGGPGFGT",
+      "PPPPPPPPPPPPPPPP",
+      "TGGGGGGGGGGGGGGT",
+      "TffffffGGffffffT",
+      "TGGFGGGGGGGGGGGT",
+      "TGGGGGGGGGGFGGGT",
+      "TGGGGGGGGGGGGGGT",
+      "TTTTTTTTTTTTTTTT",
+    ],
+    npcs: [
+      { x: 9, y: 4, name: "Bauer Franz", look: "farmer", color: "#5f7f3a",
+        talk: () => state.quests.has("franz")
+          ? { lines: [`Servus, ${hero()}! Dank dir sind alle meine Kühe daheim.`, "Siehst du Katze Minka? Seit Jahren jagt sie die Maus Pip. Erwischt hat sie sie noch nie!"] }
+          : { lines: [`Servus, ${hero()}! Ich bin der Franz. Ich bin schon so alt wie der Apfelbaum da drüben!`, "Am Abend müssen meine Kühe zurück in den Stall. Aber beim Zählen komme ich immer durcheinander.", "Hilfst du mir?"],
+              then: () => openPuzzle(makeCowPuzzle()) } },
+      animal("cow", 3, 9), animal("cow", 4, 10), animal("cow", 12, 9), animal("cow", 11, 10),
+    ],
+    warps: [
+      { x: 15, y: 5, to: "river", tx: 1, ty: 5, dir: "right" },
+      { x: 0, y: 5, to: "farmVeg", tx: 14, ty: 5, dir: "left" },
+    ],
+  },
+  farmVeg: {
+    title: "Der Gemüsehof von Heidi",
+    map: [
+      "TTTTTTTTTTTTTTTT",
+      "TGGGGGGGGGGeeeeT",
+      "TGHHGGvvvvvGeeeT",
+      "TGHHGGvvvvvGGGGT",
+      "TGPGGGGGGGGGGFGT",
+      "TGPPPPPPPPPPPPPP",
+      "TGGGGGGGGGGGGGGT",
+      "TvvvvvGsGvvvvvGT",
+      "TvvvvvGGGvvvvvGT",
+      "TGGGGGGGGGGGGGVT",
+      "TFGGGGGFGGGGFGGT",
+      "TTTTTTTTTTTTTTTT",
+    ],
+    npcs: [
+      { x: 8, y: 4, name: "Bäuerin Heidi", look: "farmerin", color: "#c8553d",
+        talk: () => state.quests.has("heidi")
+          ? { lines: [`Hallo, ${hero()}! In meinen Körben ist jetzt überall gleich viel. Danke!`, "Morgen bringe ich das Gemüse auf den Marktplatz nach Gföhl."] }
+          : { lines: [`Hallo, ${hero()}! Ich bin die Heidi. Bei mir wächst das beste Gemüse im ganzen Waldviertel!`, "Ich packe gerade meine Körbe für den Markt. In jeden Korb soll gleich viel hinein.", "Kannst du mir beim Verteilen helfen?"],
+              then: () => openPuzzle(makeBasketPuzzle()) } },
+      animal("hare", 11, 10),
+    ],
+    warps: [ { x: 15, y: 5, to: "farmCows", tx: 1, ty: 5, dir: "right" } ],
   },
   forestNW: {
     title: "Felsensteig", forest: true,
@@ -414,14 +504,19 @@ const SCENES = {
    Hints never give the final answer: they walk through the strategy
    and end with "?" so she does the last step herself.
    ===================================================================== */
+// Every riddle gets new numbers each time it is asked, and never the same ones twice in a row,
+// so answers cannot be learned by heart.
+const lastAsked = {};
+function fresh(key, make) {
+  let r, id, tries = 0;
+  do { r = make(); id = JSON.stringify(r.visual || r); } while (id === lastAsked[key] && ++tries < 50);
+  lastAsked[key] = id;
+  return r;
+}
+
 function makeGatePuzzle() {
-  if (!state.gateProblem) {
-    const a = 6 + Math.floor(Math.random() * 4);           // 6..9
-    const minB = 11 - a;                                    // sum must cross ten
-    const b = minB + Math.floor(Math.random() * (10 - minB)); // ..9, so sum is 11..18
-    state.gateProblem = { a, b };
-  }
-  const { a, b } = state.gateProblem, fill = 10 - a;
+  const { a, b } = fresh("gate", () => { const a = rint(6, 9); return { a, b: rint(11 - a, 9) }; });   // crosses ten: 11..18
+  const fill = 10 - a;
   return {
     title: "Zahlenzauber", color: "#8a5cc7",
     text: "Das Tor fragt: Wie viel ist das?",
@@ -504,12 +599,142 @@ const RIDDLE_KINDS = {
   },
 };
 
-function makeRiddleSet() {
-  return shuffle(Object.keys(RIDDLE_KINDS)).slice(0, 3).map(k => RIDDLE_KINDS[k]());
+const makeRiddleSet = () => shuffle(Object.keys(RIDDLE_KINDS)).slice(0, 3);   // which kinds the dragon asks
+
+/* ---- Helping on the farms. Rewards are food, not Taler, so shop sums stay under 20. ---- */
+function finishQuest(id, item, npc, lines) {
+  state.quests.add(id);
+  if (!has(item)) state.inventory.push(item);
+  saveGame();
+  sfx.fanfare();
+  sparkle(player.x * TILE + 24, player.y * TILE, 30);
+  openDialog(npc, { lines });
+}
+
+function makeCowPuzzle() {
+  const { whole: w, part: p } = fresh("cows", () => { const whole = rint(11, 18); return { whole, part: rint(whole - 9, 9) }; });
+  return {
+    title: "Kühe zählen", color: "#5f7f3a",
+    text: `Franz hat ${w} Kühe. ${p} sind schon im Stall. Wie viele Kühe müssen noch in den Stall?`,
+    answer: w - p, visual: { kind: "partwhole", whole: w, part: p },
+    hint: [`Das Ganze ist ${w}. Ein Teil ist ${p}.`, `Von ${p} bis 10 sind es ${10 - p}. Von 10 bis ${w} sind es noch ${w - 10}.`, `${10 - p} + ${w - 10} = ?`],
+    onSolve() {
+      sfx.moo();
+      finishQuest("franz", "Käse", SCENES.farmCows.npcs[0],
+        [`Genau, ${w - p} fehlen noch! Jetzt finde ich sie alle. Vielen Dank!`, "Hier ist ein Stück Käse für dich. Aber pass auf, dass die Maus Pip ihn nicht sieht!"]);
+    },
+  };
+}
+
+function makeBasketPuzzle() {   // sharing equally: 2 or 3 baskets, at most 18 carrots
+  const { baskets: b, each: q } = fresh("baskets", () => { const baskets = rint(2, 3); return { baskets, each: rint(3, baskets === 2 ? 9 : 6) }; });
+  const n = b * q;
+  return {
+    title: "Gemüse verteilen", color: "#c8553d",
+    text: `Heidi hat ${n} Karotten und ${b} Körbe. In jeden Korb kommen gleich viele. Wie viele Karotten sind in jedem Korb?`,
+    answer: q, visual: { kind: "share", baskets: b, each: q },
+    hint: ["Leg reihum in jeden Korb eine Karotte.", `Wenn in jedem Korb ${q - 1} liegen, sind noch ${b} übrig: eine für jeden.`, `${q - 1} + 1 = ?`],
+    onSolve() {
+      finishQuest("heidi", "Karotten", SCENES.farmVeg.npcs[0],
+        [`Richtig, ${q} in jeden Korb! Du kannst ja toll teilen, ${hero()}.`, "Nimm ein paar Karotten mit. Die machen Ritterinnen stark!"]);
+    },
+  };
+}
+
+/* ---- The river: three sums, each one answered by hopping onto the right stone.
+        A wrong stone means a splash, and she starts again with three new sums. ---- */
+const RIVER_SUMS = {
+  add() {
+    const a = rint(5, 9), b = rint(11 - a, 9), fill = 10 - a;
+    return { q: `${a} + ${b} = ?`, answer: a + b, tip: `${a} + ${b}: Erst ${a} + ${fill} = 10, dann noch ${b - fill} dazu. Das ist ${a + b}.` };
+  },
+  sub() {
+    const m = rint(11, 18), s = rint(Math.max(2, m - 9), 9), back = m - 10;
+    return { q: `${m} − ${s} = ?`, answer: m - s, tip: `${m} − ${s}: Erst ${m} − ${back} = 10, dann noch ${s - back} weg. Das ist ${m - s}.` };
+  },
+  missing() {
+    const w = rint(11, 18), p = rint(w - 9, 9);
+    return { q: `${p} + ? = ${w}`, answer: w - p, tip: `${p} + ? = ${w}: Von ${p} bis 10 sind es ${10 - p}, dann noch ${w - 10}. Das ist ${w - p}.` };
+  },
+};
+function makeRiverSums() {
+  return shuffle(Object.keys(RIVER_SUMS)).map(kind => {
+    const r = fresh("river-" + kind, RIVER_SUMS[kind]), a = r.answer;
+    const wrong = shuffle([a - 2, a - 1, a + 1, a + 2].filter(n => n >= 1 && n <= 19)).slice(0, 2);
+    return { ...r, stones: shuffle([a, ...wrong]) };
+  });
+}
+
+function startCrossing(side) {
+  const c = scene().crossing, east = side === "east";
+  state.crossing = {
+    cols: east ? c.cols : c.cols.slice().reverse(), rows: c.rows, dir: east ? "left" : "right",
+    home: c[side], goal: c[east ? "west" : "east"],
+    x: c[side][0], y: c[side][1], step: 0, sel: 1, sums: makeRiverSums(), hop: null, sink: null,
+  };
+  sfx.select();
+}
+
+function updateCrossing(dt) {
+  const c = state.crossing;
+  if (c.sink !== null) {                             // splash! under water for a moment, then back to the bank
+    c.sink += dt;
+    if (c.sink > 1.1) {
+      const tip = c.sums[c.step].tip;
+      state.crossing = null;
+      openDialog({ name: "Platsch!", color: PAL.shield, look: "sign" }, { lines: [
+        `Der Stein ist untergegangen! Zum Glück kann ${hero()} gut schwimmen.`, tip, "Am Ufer warten drei neue Rechnungen auf dich. Du schaffst das!",
+      ] });
+    }
+    return;
+  }
+  if (c.hop) {
+    const h = c.hop;
+    h.t = Math.min(1, h.t + dt * 2.2);
+    c.x = h.x0 + (h.x1 - h.x0) * h.t; c.y = h.y0 + (h.y1 - h.y0) * h.t;
+    if (h.t < 1) return;
+    c.hop = null;
+    if (h.kind === "goal") return finishCrossing();
+    if (h.kind === "wrong") {
+      c.sink = 0; sfx.splash();
+      for (let i = 0; i < 26; i++)
+        state.particles.push({ kind: "drop", x: c.x * TILE + 24, y: c.y * TILE + 30, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 170, g: 420,
+          life: 0.9, max: 0.9, rot: 0, vr: 0, color: i % 3 ? PAL.waterLight : "#ffffff", size: 3 + Math.random() * 3 });
+      return;
+    }
+    sfx.correct(); sparkle(c.x * TILE + 24, c.y * TILE + 10, 14);
+    c.step++; c.sel = 1;
+    if (c.step === 3) hopTo(c.goal[0], c.goal[1], "goal");
+    return;
+  }
+  for (const k of input.typed) {
+    if (k === "up")   { c.sel = Math.max(0, c.sel - 1); sfx.blip(); }
+    if (k === "down") { c.sel = Math.min(2, c.sel + 1); sfx.blip(); }
+    if (k === "esc")  { state.crossing = null; return; }
+    if (k === "enter" || k === "space") {
+      const s = c.sums[c.step];
+      return hopTo(c.cols[c.step], c.rows[c.sel], s.stones[c.sel] === s.answer ? "right" : "wrong");
+    }
+  }
+}
+function hopTo(x, y, kind) {
+  const c = state.crossing;
+  c.hop = { x0: c.x, y0: c.y, x1: x, y1: y, t: 0, kind };
+  sfx.hop();
+}
+function finishCrossing() {
+  const { goal: [x, y], dir } = state.crossing;
+  state.crossing = null;
+  Object.assign(player, { x, y, fromX: x, fromY: y, t: 1, moving: false, dir });
+  state.entry = [x, y, dir];                         // loading puts her on the side she reached
+  state.quests.add("river");
+  saveGame();
+  sfx.gate();
+  showToast("Geschafft! Du bist auf der anderen Seite!");
 }
 
 function makeRiddle(i) {
-  const r = state.riddles[i];
+  const kind = state.riddles[i], r = fresh(kind, RIDDLE_KINDS[kind]);
   return {
     title: `Drachenrätsel ${i + 1} von 3`, color: PAL.dragonDark,
     text: r.text, answer: r.answer, visual: r.visual, hint: r.hint,
@@ -556,9 +781,11 @@ const state = {
   slot: null,       // which save slot (0..2) this game belongs to
   saveNote: null,   // the little "Gespeichert!" note
   visited: new Set(), entry: null,   // explored areas, and where she came into this one
-  gateOpen: false, gateProblem: null,
+  gateOpen: false,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
-  riddles: makeRiddleSet(),   // new riddles for every new game
+  riddles: makeRiddleSet(),   // the three kinds the dragon asks; the numbers are new every time
+  quests: new Set(),          // "river", "franz", "heidi" once solved
+  crossing: null,             // while she hops over the stepping stones, see startCrossing
   // Money: 8 coins to find + 4 for the gate + 2 per riddle = 18 Taler at most,
   // so every "how much is left" question stays under 20.
   taler: 0, inventory: [], collected: new Set(),
@@ -584,7 +811,8 @@ const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const SAVE_KEY = "ritterin-shark-saves", SLOT_COUNT = 3;
 const NAME_MAX = 9;                       // names stay under 10 characters
 const SAVE_ICONS = ["shield", "dragon", "fox", "fawn", "hedgehog", "squirrel", "owl", "salamander"];
-const RIDDLES_IN_WORLD = 4;               // the gate + the dragon's three
+const QUESTS = ["river", "franz", "heidi"];
+const RIDDLES_IN_WORLD = 4 + QUESTS.length;   // the gate, the dragon's three, and the quests
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const strings = v => Array.isArray(v) ? [...new Set(v.filter(s => typeof s === "string"))] : [];
@@ -597,14 +825,14 @@ function cleanSave(s) {
   const sc = typeof s.scene === "string" && Object.hasOwn(SCENES, s.scene) ? SCENES[s.scene] : null;
   const [x, y, dir] = Array.isArray(s.entry) ? s.entry : [];
   const spotOk = sc && sc.map[y] && sc.map[y][x] && !SOLID.has(sc.map[y][x]) && Object.hasOwn(DIRS, dir);
-  const riddlesOk = Array.isArray(s.riddles) && s.riddles.length === 3 &&
-    s.riddles.every(r => isObj(r) && typeof r.text === "string" && Number.isInteger(r.answer) && isObj(r.visual) && Array.isArray(r.hint));
+  const kinds = strings(s.riddles).filter(k => Object.hasOwn(RIDDLE_KINDS, k));
   return {
     name: s.name.trim().slice(0, NAME_MAX),
     icon: SAVE_ICONS.includes(s.icon) ? s.icon : SAVE_ICONS[0],
     scene: spotOk ? s.scene : "home", entry: spotOk ? [x, y, dir] : [9, 5, "right"],
     gateOpen: s.gateOpen === true, metDragon: s.metDragon === true || solved > 0,
-    riddlesSolved: solved, riddles: riddlesOk ? s.riddles : makeRiddleSet(),
+    riddlesSolved: solved, riddles: kinds.length === 3 ? kinds : makeRiddleSet(),
+    quests: strings(s.quests).filter(q => QUESTS.includes(q)),
     taler: count(s.taler, 99), inventory: strings(s.inventory),
     collected: strings(s.collected), visited: strings(s.visited),
   };
@@ -636,7 +864,7 @@ function saveGame() {
   const s = state;
   const ok = saves.write(s.slot, {
     name: s.saveName, icon: s.saveIcon, scene: s.scene, entry: s.entry,
-    gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles,
+    gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles, quests: [...s.quests],
     taler: s.taler, inventory: s.inventory, collected: [...s.collected], visited: [...s.visited],
   });
   state.saveNote = { t: 0, ok };
@@ -646,7 +874,7 @@ function saveGame() {
 function startGame(slot, save, isNew) {
   Object.assign(state, {
     menu: null, slot, saveName: save.name, saveIcon: save.icon,
-    gateOpen: save.gateOpen, gateProblem: null, metDragon: save.metDragon,
+    gateOpen: save.gateOpen, crossing: null, quests: new Set(save.quests), metDragon: save.metDragon,
     riddlesSolved: save.riddlesSolved, dragonFriend: save.riddlesSolved === 3, riddles: save.riddles,
     taler: save.taler, inventory: save.inventory, collected: new Set(save.collected), visited: new Set(save.visited),
     intro: isNew,
@@ -659,7 +887,7 @@ function progressOf(save) {
   const coins = Object.entries(SCENES).flatMap(([id, sc]) => (sc.coins || []).map(([x, y]) => `${id},${x},${y}`));
   const areas = Object.keys(SCENES);
   const coinsFound = coins.filter(k => save.collected.includes(k)).length;
-  const done = coinsFound + areas.filter(id => save.visited.includes(id)).length + (save.gateOpen ? 1 : 0) + save.riddlesSolved;
+  const done = coinsFound + areas.filter(id => save.visited.includes(id)).length + (save.gateOpen ? 1 : 0) + save.riddlesSolved + save.quests.length;
   return { percent: Math.floor(100 * done / (coins.length + areas.length + RIDDLES_IN_WORLD)), coinsFound, coinsTotal: coins.length };
 }
 
@@ -816,7 +1044,7 @@ function openDialog(npc, talk = npc.talk()) {
 function startIntro() {
   const [papa, mama] = SCENES.home.npcs;
   openDialog(mama, {
-    lines: ["Guten Morgen, mein Schatz!", "Erst hast du die drei Tore der Freundlichen Burg geöffnet, dann die drei Brücken im Flussdorf.", "Und heute wartet schon dein nächstes Abenteuer!"],
+    lines: ["Guten Morgen, mein Schatz! Deine kleine Schwester Valeria Isabella ist auch schon wach.", "Erst hast du die drei Tore der Freundlichen Burg geöffnet, dann die drei Brücken im Flussdorf.", "Und heute wartet schon dein nächstes Abenteuer!"],
     then: () => openDialog(papa, {
       lines: [`Wir sind so stolz auf dich, ${hero()}.`, "Hast du den Siegelring unserer Familie dabei? Gut. Er zeigt allen, dass du eine echte Ritterin bist.", "Folge dem Weg nach Norden. Und komm zum Abendessen wieder heim!"],
     }),
@@ -979,6 +1207,8 @@ function handleAction() {
     return openDialog({ name, color: PAL.woodDark, look: "sign" }, { lines: [sign] });
   }
   if (tileAt(fx, fy) === "D" && !state.gateOpen) { sfx.select(); openPuzzle(makeGatePuzzle()); }
+  const side = crossingSide();
+  if (side && tileAt(fx, fy) === "W") return startCrossing(side);
   if (tileAt(fx, fy) === "j") {
     sfx.select();
     openDialog({ name: "Unheimliches Tor", color: "#7a5a8a", look: "sign" }, { lines: [
@@ -988,7 +1218,14 @@ function handleAction() {
   }
 }
 
+// "east" or "west" when she stands where the stepping stones begin
+function crossingSide() {
+  const c = scene().crossing;
+  return c && ["east", "west"].find(s => c[s][0] === player.x && c[s][1] === player.y);
+}
+
 function onBump(x, y) {
+  if (tileAt(x, y) === "W" && crossingSide() && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Drück die Leertaste und hüpf über die Steine!"); }
   if (tileAt(x, y) === "D" && !state.gateOpen && (!state.toast || state.toast.t > 2.5)) {
     sfx.bump();
     showToast("Das Tor ist zu. Drück die Leertaste!");
@@ -1052,6 +1289,7 @@ function update(dt) {
   updateWildlife(dt);
   if (state.puzzle) return updatePuzzle(dt);
   if (state.shop) return updateShop();
+  if (state.crossing) return updateCrossing(dt);
   if (state.celebrate && state.celebrate.t > 1.5 && input.pressed.has("action")) { state.celebrate = null; return; }
 
   if (input.pressed.has("action")) handleAction();
@@ -1357,7 +1595,75 @@ function drawFountain(px, py) {
   }
 }
 
-const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate]];
+function drawWheat(px, py, x, y) {   // golden wheat swaying in the wind
+  ctx.fillStyle = "#e3b94f"; ctx.fillRect(px, py, TILE, TILE);
+  for (let r = 0; r < 3; r++)
+    for (let i = 0; i < 5; i++) {
+      const gx = px + 5 + i * 9.5 + hash(x, y, i + r * 5) * 4, gy = py + 18 + r * 14, sway = Math.sin(time * 1.6 + x + i * 0.4 + r) * 2;
+      ctx.strokeStyle = "#b98a2e"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + sway, gy - 11); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(gx + sway, gy - 13, 2.2, 4.5, sway * 0.08, 0, TAU); ctx.fillStyle = "#f7dc7a"; ctx.fill();
+    }
+}
+function drawFence(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  for (const ry of [16, 29]) { ctx.beginPath(); ctx.rect(px - 1, py + ry, TILE + 2, 6); fillStroke("#c98f55", 2); }
+  for (const fx of [8, 32]) { rr(px + fx, py + 8, 8, 34, 3); fillStroke("#b0743a", 2); }
+}
+function drawScarecrow(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  const cx = px + 24, sway = Math.sin(time * 1.5) * 1.5;
+  shadow(cx, py + 44, 12, 4);
+  ctx.beginPath(); ctx.rect(cx - 2.5, py + 8, 5, 36); fillStroke(PAL.trunk, 2);
+  ctx.beginPath(); ctx.rect(cx - 21, py + 15, 42, 5); fillStroke(PAL.trunk, 2);
+  rr(cx - 11, py + 10, 22, 21, 4); fillStroke("#4a74b5", 2);
+  ctx.beginPath(); ctx.rect(cx - 5, py + 21, 7, 7); fillStroke("#e08a3c", 1.2);
+  circ(cx + sway, py + 1, 9, "#f2dfa8", 2);
+  dot(cx - 3 + sway, py, 1.5, PAL.ink); dot(cx + 3 + sway, py, 1.5, PAL.ink);
+  ctx.beginPath(); ctx.arc(cx + sway, py + 3, 3, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke();
+  ell(cx + sway, py - 6, 14, 3.5, "#c9973f", 1.8);
+  ctx.beginPath(); ctx.moveTo(cx - 7 + sway, py - 7); ctx.lineTo(cx + sway, py - 20); ctx.lineTo(cx + 7 + sway, py - 7); ctx.closePath(); fillStroke("#c9973f", 1.8);
+}
+function drawCowBarn(px, py, w, h) {   // Franz's big barn: a cow looks out, and the mouse lives in the little hole
+  const W = w * TILE, H = h * TILE, cx = px + W / 2, base = py + H - 6;
+  shadow(cx, base + 3, W / 2 - 4, 7);
+  ctx.beginPath(); ctx.rect(px + 8, py + 58, W - 16, H - 64); fillStroke("#b8432f", 3);
+  ctx.strokeStyle = "#9a3626"; ctx.lineWidth = 1.5;
+  for (let x = px + 20; x < px + W - 10; x += 12) { ctx.beginPath(); ctx.moveTo(x, py + 60); ctx.lineTo(x, base - 2); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(px - 2, py + 62); ctx.lineTo(px + 22, py + 22); ctx.lineTo(cx, py + 2); ctx.lineTo(px + W - 22, py + 22); ctx.lineTo(px + W + 2, py + 62); ctx.closePath();
+  fillStroke("#6e4a3a", 3);
+  ctx.beginPath(); ctx.rect(cx - 16, py + 24, 32, 24); fillStroke("#3a2418", 2.5);          // hay loft
+  ctx.beginPath(); ctx.moveTo(cx - 14, py + 47); ctx.quadraticCurveTo(cx, py + 26, cx + 14, py + 47); ctx.fillStyle = "#f2c94c"; ctx.fill();
+  ctx.beginPath(); ctx.rect(cx - 30, py + 78, 60, base - py - 78); fillStroke("#3a2418", 3);  // open door
+  ctx.beginPath(); ctx.rect(cx - 28, base - 8, 56, 7); ctx.fillStyle = "#f2c94c"; ctx.fill();
+  const hy = py + 104 + Math.sin(time * 1.2) * 1.5;                                            // cow looking out
+  ell(cx - 15, hy - 5, 6, 3.5, "#a8602f", 1.8, -0.3); ell(cx + 15, hy - 5, 6, 3.5, "#a8602f", 1.8, 0.3);
+  ell(cx, hy, 12, 13, "#a8602f", 2.2); ell(cx, hy - 4, 4, 9, "#fff6e0", 0.1); ell(cx, hy + 9, 10, 7, "#ffc9b8", 2);
+  dot(cx - 4, hy + 9, 1.5, PAL.ink); dot(cx + 4, hy + 9, 1.5, PAL.ink); dot(cx - 7, hy - 2, 1.8, PAL.ink); dot(cx + 7, hy - 2, 1.8, PAL.ink);
+  ctx.strokeStyle = "#fff6e0"; ctx.lineWidth = 3.5; ctx.strokeRect(cx - 32, py + 76, 64, base - py - 76);
+  const mx = px + 161;                                                                         // mouse hole
+  ctx.beginPath(); ctx.moveTo(mx - 9, base); ctx.lineTo(mx - 9, base - 8); ctx.arc(mx, base - 8, 9, Math.PI, 0); ctx.lineTo(mx + 9, base); ctx.closePath(); fillStroke("#1e130c", 2);
+}
+
+/* ---- Stepping stones in the big river ---- */
+function drawStones(c) {
+  const k = state.crossing;
+  c.cols.forEach(col => c.rows.forEach((row, r) => {
+    const i = k ? k.cols.indexOf(col) : -1, now = k && i === k.step && k.step < 3;
+    const sel = now && r === k.sel, sinking = now && sel && k.sink !== null;
+    if (sinking && k.sink > 0.25) return;
+    const x = col * TILE + 24, y = row * TILE + 30 + Math.sin(time * 2 + col + row) * 1.2 + (sinking ? k.sink * 40 : 0);
+    ell(x, y + 5, 31, 19, "rgba(255,255,255,.35)", 0.1);
+    ell(x, y + 3, 27, 17, PAL.rockDark, 2.5);
+    ell(x, y - 2, 27, 16, now ? (sel ? "#ffe9a8" : "#f1eaf2") : PAL.rockLight, sel ? 4 : 2.5);
+    if (now) {
+      ctx.font = `bold 26px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(k.sums[k.step].stones[r], x, y - 1);
+    }
+  }));
+}
+
+const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn]];
 
 function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
   ctx.font = `bold 13px ${UI_FONT}`;
@@ -1527,6 +1833,7 @@ function drawDarkOverlay() {   // gloomy tint, edge shadows and blinking eyes in
 }
 
 const TILE_ART = {
+  c: drawGrass, f: drawFence, e: drawWheat, s: drawScarecrow,
   J: drawDarkTree, k: drawDarkWall, j: drawPath,
   Y: drawPine, b: drawBush, O: drawMushrooms, Z: drawSign, K: drawGrass, V: drawWell, M: drawStall, N: drawGrass,
   A: drawGrass, w: drawGrass, v: drawGrass, p: drawCobble, U: drawCobble, X: drawCobble,
@@ -1689,7 +1996,29 @@ const LOOKS = {
   mom:    { robe: "#d0569a", hat(cx, hy) {   // brown hair with a bun and side locks
     ell(cx - 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5); ell(cx + 10.5, hy + 4, 3.5, 7, "#6b3a1f", 1.5);
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#6b3a1f", 1.5);
-    circ(cx, hy - 13, 5, "#6b3a1f", 1.5); } },
+    circ(cx, hy - 13, 5, "#6b3a1f", 1.5); },
+    hold(cx, by) {   // newborn Valeria Isabella, wrapped in a blanket
+      const rock = Math.sin(time * 1.6) * 0.06;
+      ctx.save(); ctx.translate(cx, by + 7); ctx.rotate(-0.28 + rock);
+      ell(2, 0, 13, 7.5, "#fff3c9", 2);
+      ctx.beginPath(); ctx.moveTo(-1, -7); ctx.quadraticCurveTo(4, 0, 0, 7); ctx.strokeStyle = "#e8c98a"; ctx.lineWidth = 1.5; ctx.stroke();
+      for (const [hx, hy2] of [[6, -2], [9, 2]]) { heartPath(hx, hy2 - 2, 4); ctx.fillStyle = "#ff9ecb"; ctx.fill(); }
+      circ(-8, -1, 6.5, "#fff3c9", 1.8); circ(-8, -0.5, 4.8, PAL.skin, 1);
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1;                               // sleeping eyes and a tiny smile
+      for (const ex of [-10, -6]) { ctx.beginPath(); ctx.arc(ex, -1.2, 1.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(-8, 1.2, 1.2, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.restore();
+      ell(cx - 8, by + 13, 5, 3.2, PAL.skin, 1.5, 0.3); ell(cx + 10, by + 9, 4, 3.2, PAL.skin, 1.5, -0.4);   // Mama's hands
+    } },
+  farmer: { robe: "#5f7f3a", apron: "#6d8fc4", beard: "#dcdcdc", hat(cx, hy) {   // old Franz: white beard and a straw hat
+    ctx.beginPath(); ctx.arc(cx - 3.5, hy + 7.5, 3.2, Math.PI, 0); ctx.arc(cx + 3.5, hy + 7.5, 3.2, Math.PI, 0); ctx.closePath(); fillStroke("#f2f2f2", 1.3);
+    ell(cx, hy - 7, 17, 4.5, "#e8c46a", 1.8); ctx.beginPath(); ctx.arc(cx, hy - 8, 9, Math.PI, 0); ctx.closePath(); fillStroke("#e8c46a", 1.8);
+    ctx.fillStyle = "#b8432f"; ctx.fillRect(cx - 9, hy - 11, 18, 3); } },
+  farmerin: { robe: "#c8553d", apron: "#fff6e0", hat(cx, hy) {   // Heidi: blonde braids and a green headscarf
+    for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) circ(cx + s * 12, hy + 3 + i * 5, 3.2, "#e8b84a", 1.4); circ(cx + s * 12, hy + 18, 2, "#c8413a", 1); }
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8b84a", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy - 2, 12, Math.PI * 1.08, Math.PI * 1.92); ctx.closePath(); fillStroke("#4fa36b", 1.8);
+    for (const dx of [-5, 0, 5]) dot(cx + dx, hy - 9 - (dx ? 0 : 2), 1.2, "#fff6e0"); } },
   dad:    { robe: "#5b8c3a", hat(cx, hy) {   // short hair, clean-shaven, with a smile
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#4a2c18", 1.5);
     ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
@@ -1712,7 +2041,7 @@ function drawPerson(cx, cy, look, dir) {
   shadow(cx, cy + 20, 14, 5);
   rr(cx - 13, cy - 5 + bob, 26, 24, 9); fillStroke(L.robe);
   if (L.apron) { rr(cx - 8, cy + bob, 16, 16, 5); fillStroke(L.apron, 2); }
-  if (look === "wizard") ell(cx, hy + 8, 9, 7, "#e6e6f0", 2);
+  if (look === "wizard" || L.beard) ell(cx, hy + 8, 9, 7, L.beard || "#e6e6f0", 2);
   circ(cx, hy, 11, PAL.skin, 2);
   if (dir !== "up") {
     const ox = dir === "left" ? -3 : dir === "right" ? 3 : 0;
@@ -1720,6 +2049,7 @@ function drawPerson(cx, cy, look, dir) {
     dot(cx - 6 + ox, hy + 4.5, 1.8, PAL.cheek); dot(cx + 6 + ox, hy + 4.5, 1.8, PAL.cheek);
   }
   L.hat(cx, hy);
+  if (L.hold && dir !== "up") L.hold(cx, cy + bob);
 }
 
 function drawFox(cx, cy, dir) {
@@ -1857,9 +2187,89 @@ function drawSalamander(cx, cy, face) {
     dot(12.5, -1.6, 0.9, "#ffffff");
   });
 }
+function drawCow(cx, cy, face) {   // brown and white, like the cows in Austria
+  const graze = Math.sin(time * 0.5 + cx * 0.05) > 0.2, hx = 21, hy = graze ? 8 : -9;
+  sideView(cx, cy + 2, face, 1.1, () => {
+    shadow(0, 19, 23, 5);
+    const tail = Math.sin(time * 3 + cx) * 3;
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18, -6); ctx.quadraticCurveTo(-25, 0, -22 + tail, 9); ctx.stroke(); dot(-22 + tail, 10, 2.8, "#7a4420");
+    for (const lx of [-14, -7, 8, 14]) { ctx.beginPath(); ctx.rect(lx - 2.5, 6, 5, 13); fillStroke("#fff6e0", 2); }
+    ell(-5, 10, 5, 3.5, "#ffb9b0", 1.5);
+    ell(0, 0, 20, 12, "#fff6e0", 2.5);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 18.8, 10.8, 0, 0, TAU); ctx.clip();
+    fillEllipse(-12, -5, 9, 8, "#a8602f"); fillEllipse(6, -7, 8, 6, "#a8602f"); fillEllipse(2, 8, 6, 4, "#a8602f"); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(13, -3); ctx.lineTo(hx - 2, hy); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 13; ctx.stroke(); ctx.strokeStyle = "#a8602f"; ctx.lineWidth = 9; ctx.stroke();
+    ell(hx - 6, hy - 4, 5, 2.6, "#a8602f", 1.6, 0.4);
+    ctx.beginPath(); ctx.moveTo(hx - 2, hy - 6); ctx.quadraticCurveTo(hx - 3, hy - 12, hx + 2, hy - 12); ctx.strokeStyle = "#e8d9b0"; ctx.lineWidth = 3; ctx.stroke();
+    ell(hx, hy, 8, 7, "#a8602f", 2.2); ell(hx + 6, hy + 2, 4.5, 5, "#ffc9b8", 1.8);
+    dot(hx + 8, hy + 1, 1, PAL.ink); dot(hx, hy - 2, 1.6, PAL.ink);
+    circ(hx - 6, hy + 9, 3.2, PAL.gold, 1.4);
+  });
+}
+
+/* ---- Cat Minka chases mouse Pip round the farm. Pip always reaches the hole in the barn first.
+        Pure decoration: the pair never blocks Shark. Points are where their feet touch the ground, in tiles. ---- */
+const CHASE_ROUTE = [[5.35, 4.92], [6.3, 5.5], [7.9, 5.7], [8, 7.6], [8.3, 9.4], [11, 9.9], [13, 9.9], [13.8, 9.2], [13, 8.4], [10, 8.4], [8, 7.6], [7.4, 5.8],
+                     [1.5, 5.7], [1.5, 1.6], [6.5, 1.6], [6.6, 4.4], [5.35, 4.92]];
+const CHASE_SPEED = 4, CHASE_REST = 5, CAT_SPOT = [6.6, 4.4];
+const CHASE_LENGTH = CHASE_ROUTE.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - CHASE_ROUTE[i][0], p[1] - CHASE_ROUTE[i][1]), 0);
+function chasePoint(d) {
+  for (let i = 1; i < CHASE_ROUTE.length; i++) {
+    const [x0, y0] = CHASE_ROUTE[i - 1], [x1, y1] = CHASE_ROUTE[i], len = Math.hypot(x1 - x0, y1 - y0);
+    if (d <= len || i === CHASE_ROUTE.length - 1) { const t = Math.max(0, Math.min(1, d / len)); return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, face: x1 < x0 ? -1 : 1 }; }
+    d -= len;
+  }
+}
+function chaseNow(now) {   // where both are at a given time; the gap shrinks and grows but never closes
+  const t = now % (CHASE_LENGTH / CHASE_SPEED + CHASE_REST), d = t * CHASE_SPEED, catD = d - 1.75 - Math.sin(t * 1.9) * 0.5;
+  const mouse = d < CHASE_LENGTH ? { ...chasePoint(d), run: true } : null;
+  const catEnd = CHASE_LENGTH - 1.36;                // she brakes right in front of the hole
+  let cat;
+  if (catD >= catEnd) cat = { x: CAT_SPOT[0], y: CAT_SPOT[1], face: -1, run: false };
+  else if (catD <= 0) cat = { x: CAT_SPOT[0], y: CAT_SPOT[1], face: -1, run: false };
+  else if (catD < 1.5) { const p = chasePoint(1.5), k = catD / 1.5; cat = { x: CAT_SPOT[0] + (p.x - CAT_SPOT[0]) * k, y: CAT_SPOT[1] + (p.y - CAT_SPOT[1]) * k, face: 1, run: true }; }
+  else cat = { ...chasePoint(catD), run: true };
+  return { mouse, cat, peek: !mouse && t > CHASE_LENGTH / CHASE_SPEED + CHASE_REST - 1.6 };
+}
+function drawMouse(x, y, face, run) {
+  sideView(x, y - 5 - (run ? Math.abs(Math.sin(time * 22)) * 2 : 0), face, 1, () => {
+    shadow(0, 5, 8, 2);
+    ctx.beginPath(); ctx.moveTo(-7, 1); ctx.quadraticCurveTo(-13, -5, -17, 0 + Math.sin(time * 14) * 2); ctx.strokeStyle = "#e39a9a"; ctx.lineWidth = 2; ctx.stroke();
+    ell(0, 0, 8, 5, "#a9a9b5", 1.8); circ(3, -5, 3.4, "#c9c2cc", 1.4); dot(3, -5, 1.6, "#ffb3c0");
+    dot(5.5, -1, 1.1, PAL.ink); dot(8.6, 0.5, 1.4, "#ff8fa0");
+  });
+}
+function drawCat(x, y, face, run) {
+  const s = Math.sin(time * 18), fur = "#e8953f", dark = "#b9651f";
+  sideView(x, y - 13 - (run ? Math.abs(s) * 3 : 0), face, 1, () => {
+    shadow(0, 13, 14, 3.5);
+    const tx = run ? -24 : -15, ty = run ? -9 + s * 2 : -10 + Math.sin(time * 3) * 4;
+    ctx.beginPath(); ctx.moveTo(-9, 2); ctx.quadraticCurveTo(-19, 3, tx, ty); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = fur; ctx.lineWidth = 4; ctx.stroke(); ctx.lineCap = "butt";
+    if (run) {
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4.5;
+      for (const [lx, d] of [[-8, 1], [-4, -1], [6, 1], [10, -1]]) { ctx.beginPath(); ctx.moveTo(lx, 5); ctx.lineTo(lx + d * s * 6, 13); ctx.stroke(); }
+      ell(0, 1, 14, 7.5, fur, 2.2);
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; for (const sx of [-6, -1, 4]) { ctx.beginPath(); ctx.moveTo(sx, -5.5); ctx.lineTo(sx - 1, 0); ctx.stroke(); }
+    } else { ell(-1, 4, 9.5, 9.5, fur, 2.2); ell(4, 12, 6, 2.6, fur, 1.8); ell(4, 5, 4, 5, "#fff1dc", 0.1); }
+    const hx = run ? 13 : 5, hy = run ? -5 : -8;
+    for (const e of [-5, 4]) { ctx.beginPath(); ctx.moveTo(hx + e - 2.5, hy - 5); ctx.lineTo(hx + e, hy - 13); ctx.lineTo(hx + e + 4, hy - 5); ctx.closePath(); fillStroke(fur, 1.8); }
+    circ(hx, hy, 8, fur, 2.2);
+    dot(hx + 1, hy - 1, 1.5, PAL.ink); dot(hx + 6, hy - 1, 1.5, PAL.ink); dot(hx + 5, hy + 2.5, 1.3, "#ff8fa0");
+    ctx.strokeStyle = "#fff6e0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx + 4, hy + 3); ctx.lineTo(hx + 12, hy + 1); ctx.moveTo(hx + 4, hy + 4); ctx.lineTo(hx + 12, hy + 5); ctx.stroke();
+  });
+}
+function chaseDrawables() {
+  const { mouse, cat, peek } = chaseNow(time), list = [];
+  const at = (p, fn) => list.push({ y: p.y - 0.95, draw: () => fn(p.x * TILE, p.y * TILE, p.face, p.run) });
+  if (mouse) at(mouse, drawMouse);
+  else if (peek) list.push({ y: 4, draw: () => { const x = CHASE_ROUTE[0][0] * TILE, y = CHASE_ROUTE[0][1] * TILE - 8; circ(x, y, 4.5, "#a9a9b5", 1.5); circ(x - 4, y - 4, 2.6, "#c9c2cc", 1.2); circ(x + 4, y - 4, 2.6, "#c9c2cc", 1.2); dot(x - 1.7, y - 0.5, 1, PAL.ink); dot(x + 1.7, y - 0.5, 1, PAL.ink); dot(x, y + 2, 1.2, "#ff8fa0"); } });
+  at(cat, drawCat);
+  return list;
+}
+
 const ANIMAL_ART = {
   stag: (x, y, f) => drawDeer(x, y, f, "stag"), doe: (x, y, f) => drawDeer(x, y, f, "doe"), fawn: (x, y, f) => drawDeer(x, y, f, "fawn"),
-  hare: drawHare, boar: drawBoar, hedgehog: drawHedgehog, squirrel: drawSquirrel, owl: (x, y) => drawOwl(x, y), salamander: drawSalamander,
+  hare: drawHare, boar: drawBoar, hedgehog: drawHedgehog, squirrel: drawSquirrel, owl: (x, y) => drawOwl(x, y), salamander: drawSalamander, cow: drawCow,
 };
 
 function drawDragon(cx, cy) {
@@ -1959,6 +2369,18 @@ function drawVisual(p, cx, cy) {
     ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = h > 0 ? PAL.warn : "#8a7560"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("1 Zehner", bx, cy + 52);
     ctx.fillText(hidden ? "? Einer" : `${n} Einer`, hidden ? cx + 20 : cx - 40 + (perRow - 1) * 17, cy + 52);
+  } else if (v.kind === "share") {
+    // carrots in a row above, baskets below; the hint deals out all but the last round
+    const n = v.baskets * v.each, gap = Math.min(30, 500 / n), bx = i => cx + (i - (v.baskets - 1) / 2) * 170;
+    for (let i = 0; i < v.baskets; i++) {
+      ctx.beginPath(); ctx.ellipse(bx(i), cy + 12, 50, 26, 0, Math.PI, 0); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = PAL.wood; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx(i) - 60, cy + 10); ctx.lineTo(bx(i) + 60, cy + 10); ctx.lineTo(bx(i) + 48, cy + 62); ctx.lineTo(bx(i) - 48, cy + 62); ctx.closePath(); fillStroke("#d9a066", 3);
+    }
+    for (let k = 0; k < n; k++) {
+      const x0 = cx + (k - (n - 1) / 2) * gap, y0 = cy - 36, b = k % v.baskets, r = Math.floor(k / v.baskets);
+      const move = r < v.each - 1 ? h : 0, x1 = bx(b) + (r % 4 - 1.5) * 22, y1 = cy + 22 + Math.floor(r / 4) * 22;
+      drawCarrot(x0 + (x1 - x0) * move, y0 + (y1 - y0) * move, 1);
+    }
   } else if (v.kind === "partwhole") {
     const top = [cx, cy - 34], kids = [[cx - 90, cy + 34], [cx + 90, cy + 34]];
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3;
@@ -2073,6 +2495,14 @@ function drawTaler(x, y, r) {
   dot(x - r * 0.3, y - r * 0.3, r * 0.22, "#fff6c0");
 }
 
+function drawCarrot(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = "#3f9a4a"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(0, -5); ctx.lineTo(d, -12); } ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5, -5); ctx.quadraticCurveTo(0, -8, 5, -5); ctx.lineTo(0, 10); ctx.closePath(); fillStroke("#ff8a3c", 1.6);
+  ctx.restore();
+}
+
 function drawItemIcon(name, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   switch (name) {
@@ -2085,6 +2515,10 @@ function drawItemIcon(name, x, y, s = 1) {
     case "Schildfarbe":
       rr(-8, -5, 16, 15, 3); fillStroke("#c9cdd4", 1.8); ell(0, -5, 8, 3, "#a04fc9", 1.6);
       ctx.beginPath(); ctx.moveTo(-5, -5); ctx.quadraticCurveTo(0, -14, 5, -5); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); break;
+    case "Käse":
+      ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(9, -8); ctx.lineTo(11, 2); ctx.closePath(); fillStroke("#ffe38a", 1.8);
+      ctx.beginPath(); ctx.rect(-11, 2, 22, 8); fillStroke(PAL.gold, 1.8); dot(-5, 6, 1.8, PAL.goldDark); dot(3, 5, 1.5, PAL.goldDark); dot(7, 8, 1.2, PAL.goldDark); break;
+    case "Karotten": drawCarrot(-4, 0, 0.95); drawCarrot(5, 1, 0.95); break;
     case "Apfel": circ(0, 2, 9, "#e2433a", 1.8); ell(3, -8, 4, 2, "#3f9a4a", 1.2, -0.5); dot(-3, -1, 2, "#ff9a90"); break;
     case "Seil":
       for (const r of [10, 7, 4]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#d9b26a"; ctx.lineWidth = 2.5; ctx.stroke(); } break;
@@ -2197,11 +2631,22 @@ function drawHUD() {
   }
 }
 
+function drawCrossingPanel() {
+  const c = state.crossing; if (!c || c.step >= 3 || c.sink !== null) return;
+  const cx = W / 2;
+  rr(cx - 250, 444, 500, 118, 22); fillStroke(PAL.paper, 4);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = PAL.ink;
+  ctx.font = `bold 18px ${UI_FONT}`; ctx.fillText(`Rechnung ${c.step + 1} von 3: Welcher Stein ist richtig?`, cx, 466);
+  ctx.font = "bold 44px Georgia, serif"; ctx.fillStyle = "#c2413d"; ctx.fillText(c.sums[c.step].q, cx, 506);
+  ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.fillText("↑ ↓ Stein aussuchen   ·   Leertaste = hüpfen   ·   Esc = zurück ans Ufer", cx, 544);
+}
+
 function drawParticles() {
   for (const p of state.particles) {
     ctx.save(); ctx.globalAlpha = Math.min(1, p.life / p.max * 2);
     ctx.translate(p.x, p.y); ctx.rotate(p.rot);
     if (p.kind === "star") { starPath(0, 0, p.size, p.size * 0.45); ctx.fillStyle = p.color; ctx.fill(); }
+    else if (p.kind === "drop") dot(0, 0, p.size, p.color);
     else if (p.kind === "heart") { heartPath(0, -p.size / 2, p.size); fillStroke(p.color, 1.5); }
     else { ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); }
     ctx.restore();
@@ -2348,8 +2793,25 @@ function drawMenu() {
 /* =====================================================================
    16. RENDER
    ===================================================================== */
+function heroSpot() {   // where Shark is drawn, in tiles
+  const c = state.crossing;
+  if (c) return { x: c.x, y: c.y, lift: c.hop ? Math.sin(c.hop.t * Math.PI) * 34 : 0, sink: c.sink };
+  return { x: player.fromX + (player.x - player.fromX) * player.t, y: player.fromY + (player.y - player.fromY) * player.t, lift: 0, sink: null };
+}
+function drawHero({ x, y, lift, sink }) {
+  const cx = x * TILE + 24, cy = y * TILE + 24, dir = state.crossing ? state.crossing.dir : player.dir;
+  if (sink === null) return drawKnight(cx, cy - lift - (state.crossing ? 6 : 0), dir, player.anim, player.moving);
+  const line = cy + 12;                              // going under: only what is above the water shows
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - 60, cy - 90, 120, line - cy + 90); ctx.clip();
+  drawKnight(cx, cy + Math.min(1, sink * 1.6) * 62, "down", 0, false); ctx.restore();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+  for (const d of [0, 0.35]) { const r = (sink + d) * 34; ctx.globalAlpha = Math.max(0, 1 - sink * 0.8); ctx.beginPath(); ctx.ellipse(cx, line, 12 + r, 5 + r * 0.4, 0, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+
 function drawWorld(sc, withPlayer) {
   drawMap(sc);
+  if (sc.crossing) drawStones(sc.crossing);
   const drawables = (sc.npcs || []).map(n => {
     const t = n.t === undefined ? 1 : n.t;     // wandering animals glide between tiles
     const nx = n.fx === undefined ? n.x : n.fx + (n.x - n.fx) * t;
@@ -2361,11 +2823,8 @@ function drawWorld(sc, withPlayer) {
       : n.animal          ? ANIMAL_ART[n.look](nx * TILE + 24, ny * TILE + 24, n.face || 1)
                           : drawPerson(nx * TILE + 24, ny * TILE + 24, n.look, n.dir || "down") };
   });
-  if (withPlayer) {
-    const px = player.fromX + (player.x - player.fromX) * player.t;
-    const py = player.fromY + (player.y - player.fromY) * player.t;
-    drawables.push({ y: py, draw: () => drawKnight(px * TILE + 24, py * TILE + 24, player.dir, player.anim, player.moving) });
-  }
+  if (withPlayer) { const spot = heroSpot(); drawables.push({ y: spot.y, draw: () => drawHero(spot) }); }
+  if (sc.chase) drawables.push(...chaseDrawables());
   if (withPlayer) drawWorldCoins(sc);
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
   if (sc.dark) drawDarkOverlay(); else if (sc.forest) drawFireflies();
@@ -2390,7 +2849,7 @@ function drawFireflies() {   // little glowing dots drifting through the forest
 
 function render() {
   if (state.scene === "title") { drawWorld(SCENES.village, false); state.menu ? drawMenu() : drawTitle(); }
-  else { drawWorld(scene(), true); drawHUD(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
+  else { drawWorld(scene(), true); drawHUD(); drawCrossingPanel(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
   drawParticles();
   if (fade.alpha > 0) { ctx.fillStyle = `rgba(43,29,20,${fade.alpha})`; ctx.fillRect(0, 0, W, H); }
 }
