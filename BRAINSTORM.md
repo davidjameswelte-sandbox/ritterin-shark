@@ -141,8 +141,8 @@ Going through the game area by area, starting at the beginning.
 
 - **Add a church with a cross on top**, as a building of its own: it does not replace any of the
   houses. It goes in the open grass. **A priest stands out front.** When Shark talks to him, he
-  gives her a blessing and wishes her luck on her adventures. **His name is Father José**
-  (in the German game text: "Pater José").
+  gives her a blessing and wishes her luck on her adventures. **His name is Father Joseph**
+  (Austrian-sounding; in the German game text: "Pater Joseph").
 
 - **Old storylines here too:** Bäckerin Berta (the bridges in the Flussdorf), Ritter Bruno (the
   Freundliche Burg) and Zauberin Willa (three gates and three bridges) mention the earlier
