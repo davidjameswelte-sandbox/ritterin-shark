@@ -113,7 +113,7 @@ Going through the game area by area, starting at the beginning.
 ### Litschgraben (Zuhause, `home`), the start screen
 
 - **Rename Papa to Daddy.** "Papa" appears twice in index.html (his name tag and one line),
-  and once in these notes (the feast). *Still open:* whether Mama stays Mama.
+  and once in these notes (the feast). **Mama stays Mama.**
 - **People move around as the story goes on** (so the world feels lived in). The moves are tied
   to **steps in the story**, not to real time passing. Ideas so far:
   - After Shark leaves home for the first time: **Daddy** works in the vegetable garden at home
