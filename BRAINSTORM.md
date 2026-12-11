@@ -207,8 +207,7 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   gets "Das Tor ist fest verschlossen."), a little werewolf peeks out from between the trees
   behind the gate, then ducks back. It foreshadows the werewolves of the end game (section 1)
   without being too scary: only eyes and ears, or a small head, for a moment.
-- *Still open:* only the first time she tries the gate, or every time; any sound (a soft growl
-  or a howl in the distance).
+- It happens **every time** she tries the gate, with **a little growl**.
 
 ## 6. Later, not now
 
