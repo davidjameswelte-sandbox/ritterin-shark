@@ -103,8 +103,8 @@ A side quest during Jack's tool hunt.
   ("Wenn du einmal große Angst hast, trink einen Schluck"). It goes in Shark's bag and is used
   later against her fear of the werewolves in the Finsterwald (section 1).
 - Saved like the other quests and counts toward the percentage.
-- *Still open:* what happens if she picks too many: Omi hands back the extras ("ein paar zu
-  viel"), or the game stops her at the right number.
+- **She can't pick too many:** once she has the right number, the game stops her picking more
+  (e.g. a short note "Dein Korb ist voll! Bring die Pilze zu Omi.").
 
 ## 5. Screen-by-screen walkthrough (in progress)
 
