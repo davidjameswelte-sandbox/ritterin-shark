@@ -122,6 +122,14 @@ Going through the game area by area, starting at the beginning.
     tailor). Mama's intro speech still plays at home first; she only moves after that goodbye.
   - Later steps (ideas, not decided): after the dragon, Mama back home cooking dinner and Daddy
     at the forge; Franz bringing cheese to market; Oso visiting town after the feast.
+- **Shorter opening talk.** The intro is too long. Mama and Daddy should only say that they are
+  proud of her and that she is setting off on an adventure to the north. Leave out the old
+  storylines (the three gates of the Freundliche Burg, the three bridges in the Flussdorf, the
+  family signet ring). Proposed lines:
+  - Mama: "Guten Morgen, mein Schatz! Heute beginnt dein großes Abenteuer."
+  - Daddy: "Wir sind so stolz auf dich, [name]! Folge dem Weg nach Norden. Und komm zum
+    Abendessen wieder heim!"
+  - Also drop Daddy's line about the Freundliche Burg and the Flussdorf from his normal talk.
 - **No exit to the south yet:** the wishing well clearing (section 2) needs a new path out of
   the bottom of this screen.
 
