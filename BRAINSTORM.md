@@ -180,9 +180,12 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **Fishing in the pond.** With the fishing rod from the new fishery on the Gföhl market, Shark
   can fish in the little pond here and pull out fish. She sells any fish she catches at the
   fishery for **1 Taler each**. Another way to earn Taler, like the wishing well.
-- *Still open:* the rod's price; how fishing works (a small maths question per fish, or a
-  timing game like waiting for a bite and tapping at the right moment); whether there's a limit
-  on fish per visit or per day.
+- **How fishing works: a timing game.** When she casts, a countdown runs backwards from 5 to 0.
+  One of the numbers is lit up (a different one each time). She must press the action key (or
+  tap) exactly while that number is showing to pull the fish out. Too early or too late and the
+  fish gets away; she can simply try again.
+- *Still open:* the rod's price; whether there's a limit on fish per visit or per day; which of
+  the five fish she gets (random?).
 - **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
   (pikeperch). Each sells for 1 Taler.
