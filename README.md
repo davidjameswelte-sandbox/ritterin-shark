@@ -12,9 +12,20 @@ and Funki the dragon all mention those adventures.
 The world:
 
 1. **Litschgraben** – Shark's home: log cabin with a barn, pool and vegetable garden,
-   where Mama, Papa and her newborn sister Valeria Isabella see her off on her adventure.
+   where Mama, Daddy and her newborn sister Valeria Isabella see her off on her adventure.
+   Once she has left home, Daddy works in the garden and Mama takes Valeria Isabella shopping in
+   Gföhl (an NPC with `gone()` is away while it returns true). An overgrown path leads south to
+   **Der Wunschbrunnen**, a wishing well that Daddy clears once she has befriended the dragon:
+   bonus questions for Taler as often as she likes (easy 1, medium 2, hard 3 Taler), while the
+   squirrel, hare, hedgehog, deer and songbirds watch and cheer each right answer.
 2. **Gföhl** – the town, on two screens: the river village with the number-spell gate,
-   and the market square (Marktplatz) with the Schmiede, Krämerladen and Zuckerlgeschäft.
+   and the market square (Marktplatz) with the Schmiede, Krämerladen and Zuckerlgeschäft, plus
+   the **Schneiderei** and **Hutmacherei** for outfits (dresses, capes, a flower wreath, a plumed
+   helmet, a new crest, a crown, up to 10 Taler; in each group she wears what she bought last).
+   Hänsel and Gretel play by the fountain. The village has a church with **Pfarrer Josef**, who
+   blesses her, and the **Fischerei** by the river: a fishing rod for 5 Taler. She fishes from the
+   dock at Am Drachenberg (a 5-to-0 countdown; press while the lit-up number shows) and sells
+   up to 10 fish per game, 1 Taler each.
    Shark earns **Taler** (32 coins hidden around the world, +4 for opening the gate, +2 per
    dragon riddle). That makes 42, exactly what everything in the shops costs. Before paying she
    works out what is left ("13 − 6 = ?"), or her change from 10 or 20 Taler once she has more than
@@ -25,7 +36,9 @@ The world:
    Feldhase, Wildschwein, Igel, Eichhörnchen, Uhu, Feuersalamander) and Flocke the fox.
    Two routes lead to the Drachenberg: north through the Tiefer Wald, or west through the
    Birkenhain and up the Felsensteig. East of the Tiefer Wald lies the gloomy **Finsterwald**
-   with a chained iron gate that cannot be opened yet (a hook for a future adventure).
+   with a chained iron gate that cannot be opened yet (a hook for a future adventure). Every time
+   she tries it, a little werewolf peeks out and growls. Wild boars charge if she gets too close
+   and bump her back a square (harmless).
 4. **Die Drachenhöhle** – befriend Funki the dragon by solving three riddles. His treasure
    is only for looking at. Once they are friends, the tunnel behind him opens: two screens of
    the **Diamantentunnel**, with diamonds out of reach in the walls. Its far end is boarded up
@@ -41,7 +54,7 @@ The world:
    - South: **Die Honiglichtung**. **Oso** the bear sits under an old tree with a beehive. The bees
      only give honey to good counters, so Shark solves three honey stories from the 2, 5 and 10
      times tables (counting in steps as the hint). Oso shares a pot of **Honig** with her.
-   - North: **Die Tischlerei**. **Tischler Opie** shaves bark off a log and gives her three wood tasks
+   - North: **Die Tischlerei**. **Tischler Opi** shaves bark off a log and gives her three wood tasks
      under 20 (adding planks, logs left over, sharing nails between boards). Then he tells her that
      Holzfäller Jack's wood delivery is late and sends her north.
    - Further north: **Der Holzfällerwald**. A squirrel and a magpie stole **Jack**'s saw, axe and adze
@@ -49,7 +62,9 @@ The world:
      Pilzwinkel, Bachgraben). Each new game hides the three tools in three of them, at random
      spots (`makeToolHide`), and Jack says which way each thief went. Each thief gives its tool back
      for one addition with an answer from 30 to 60 (hint: tens first, then ones). With all three back,
-     Jack finishes Opie's wood and gives Shark his old spare axe.
+     Jack finishes Opi's wood and gives Shark his old spare axe. In the Pilzwinkel, **Omi** asks a
+     subtraction (answer 2 to 10); Shark picks that many mushrooms and gets a courage potion
+     (Mutzaubertrank) for later.
    - West: **Die Dämmerlichtung**, a gloomy clearing. A fallen tree blocks the path until Shark chops
      it with Jack's axe. The road behind it leads nowhere yet (a hook for a future adventure).
 7. **Die Schwertlichtung** – a sunlit clearing north of the Felsensteig, with a sword stuck in a
@@ -91,12 +106,13 @@ shows the name, area, coins found and how much of the game is done. To delete a 
 to reach the bin, then confirm.
 
 The game saves itself when Shark enters an area, finds a coin, opens the gate, solves a riddle,
-crosses the river, helps a farmer, lights a diamond, answers one of Oso's or Opie's tasks, gets a
-tool back, chops the fallen tree or buys something. Where Jack's tools are hidden is saved too. Loading puts her back where she came into that area. To switch games,
+crosses the river, helps a farmer, lights a diamond, answers one of Oso's or Opi's tasks, gets a
+tool back, chops the fallen tree, catches or sells fish, picks one of Omi's mushrooms, earns Taler
+at the wishing well or buys something. Where Jack's tools are hidden is saved too. Loading puts her back where she came into that area. To switch games,
 reload the page.
 
 The percentage counts every coin, area and riddle (the gate's sum, the dragon's three, the river,
-the two farms, the sword, Oso, Opie, Jack and the fallen tree) as one point each. New coins and areas in `SCENES` count automatically; for a
+the two farms, the sword, Oso, Opi, Jack, the fallen tree and Omi) as one point each. New coins and areas in `SCENES` count automatically; for a
 new one-off task, add its id to `QUESTS`.
 
 Saves live in the browser's `localStorage`, so they stay on that computer and in that browser,

@@ -99,6 +99,9 @@ const sfx = (() => {
     moo()     { tone(150, 0.7, { type: "sawtooth", vol: 0.05, slide: 0.75 }); },
     eagle()   { [0, 0.5].forEach(d => tone(2100, 0.42, { type: "triangle", vol: 0.03, delay: d, slide: 0.62 })); },
     roar()    { tone(95, 0.55, { type: "sawtooth", vol: 0.06, slide: 1.7 }); },
+    grunt()   { tone(110, 0.18, { type: "sawtooth", vol: 0.05, slide: 0.7 }); tone(90, 0.16, { type: "sawtooth", vol: 0.04, delay: 0.14, slide: 0.7 }); },
+    growl()   { tone(70, 0.7, { type: "sawtooth", vol: 0.05, slide: 0.85 }); tone(74, 0.6, { type: "square", vol: 0.02, delay: 0.05, slide: 0.8 }); },
+    chirp()   { [0, 0.12, 0.3].forEach((d, i) => tone(2200 + i * 300, 0.08, { type: "triangle", vol: 0.03, delay: d, slide: 1.3 })); },
     fanfare() { [[523, 0], [523, .13], [523, .26], [659, .4], [784, .65], [659, .85], [784, .98], [1047, 1.15]]
                   .forEach(([f, d]) => tone(f, 0.32, { type: "square", vol: 0.05, delay: d })); },
   };
@@ -256,10 +259,12 @@ const music = (() => {
            t treasure chest  l cave floor with loose coins  u tunnel behind the dragon (open once they are friends)
            d rock with diamonds  i boarded-up tunnel end (2 wide, needs a hammer)
            q stone with the sword in it (the scene's `sword` says where)
-           g old tree with the beehive (2x2)  m Opie's carpenter's workshop (2x2)  r Jack's hut (2x2)
+           g old tree with the beehive (2x2)  m Opi's carpenter's workshop (2x2)  r Jack's hut (2x2)
            n log pile  o tree stump  y workbench with a log  x fallen trunk (1 wide, 3 tall; chopped with Jack's axe)
+           h church with a cross (2x2)  a wishing well (2x2)  I wooden fishing dock in a pond
+           z brambles over a path (cleared once Shark has befriended the dragon)
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s", "t", "d", "i", "q", "g", "m", "r", "n", "o", "y", "x"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s", "t", "d", "i", "q", "g", "m", "r", "n", "o", "y", "x", "h", "a"]);
 const hero = () => CONFIG.heroName;
 
 /* ---- Shops in Gföhl's market square. Prices are in Taler and all under 10.
@@ -278,11 +283,29 @@ const SHOPS = {
               wall: "#ffe0ec", roof: "#d0569a", awning: "#ff8fbf",
               chat: "Man sagt, du singst so schön, dass alle gleich gute Laune bekommen. Singst du mir mal ein Lied?",
               items: [["Schokotaler", 1, "der"], ["Lollipop", 3, "der"], ["Lebkuchenherz", 5, "das"]] },
+  // The two outfit shops at the bottom of the square. What Shark buys here she wears (drawKnight).
+  schneiderei: { title: "Schneiderei", where: "in der Schneiderei", keeper: "Schneiderin Gerti", look: "tailor", x: 4, y: 10, scene: "market",
+              wall: "#f6e6f0", roof: "#8a4fa8", awning: "#c98ad9",
+              chat: "Mit einem neuen Gewand sieht jede Ritterin gleich noch mutiger aus!",
+              items: [["Blaues Kleid", 6, "das"], ["Grüne Tunika", 6, "die"], ["Rosa Umhang", 8, "der"], ["Königsmantel", 10, "der"]] },
+  hutmacherei: { title: "Hutmacherei", where: "in der Hutmacherei", keeper: "Hutmacher Ferdl", look: "hatter", x: 12, y: 10, scene: "market",
+              wall: "#e8f0e0", roof: "#3a6a8a", awning: "#e0b84a",
+              chat: "Ein Hut, ein Helm oder gar eine Krone? Probier ruhig alles an!",
+              items: [["Blumenkranz", 4, "der"], ["Federhelm", 7, "der"], ["Neues Wappen", 8, "das"], ["Krone", 10, "die"]] },
+  // By the river in Gföhl: sells the fishing rod and buys fish (see FISH).
+  fischerei: { title: "Fischerei", where: "in der Fischerei", keeper: "Fischer Poldi", look: "fisher", x: 6, y: 9, scene: "village",
+              wall: "#e3eef2", roof: "#2f6f8f", awning: "#58c4ee",
+              chat: "Im Teich beim Drachenberg beißen die Fische besonders gut!",
+              items: [["Angel", 5, "die"]] },
+  // Not a shop: the wishing well's three levels, picked from the same panel. Prices are rewards.
+  brunnen: { title: "Wunschbrunnen", well: true, roof: "#4a8fc0",
+              items: [["Leicht", 1], ["Mittel", 2], ["Schwer", 3]] },
 };
 function shopkeeper(key) {
   const s = SHOPS[key];
   return { x: s.x, y: s.y, name: s.keeper, look: s.look, color: s.roof, shop: key,
-    talk: () => ({ lines: [`Grüß dich, ${hero()}! Willkommen ${s.where}.`, s.chat, "Schau dir meine Sachen an!"],
+    talk: () => key === "fischerei" ? fisherTalk()
+      : ({ lines: [`Grüß dich, ${hero()}! Willkommen ${s.where}.`, s.chat, "Schau dir meine Sachen an!"],
                    then: () => openShop(key) }) };
 }
 
@@ -316,18 +339,23 @@ const SCENES = {
       "GHHGGGGPGGGGGGMT",
       "GHHGVGGPPPPPGGGT",
       "WWWWWWWWWWWBWWWW",
-      "GGGGGGGGGGGPPPPP",
-      "GHHGGFGPPPPPGHHG",
-      "GHHPPPPPNGGGGHHT",
+      "GGGGGGGPPPPPPPPP",
+      "GHHGUUGPGhhGGHHG",
+      "GHHGUUGPNhhGGHHT",
       "TTTTTTTPTTTTTTTT",
     ],
     signs: { "8,10": "Gföhl" },
+    shops: { "4,9": "fischerei" },
     coins: [[2, 3], [14, 6], [12, 2]],
     npcs: [
       { x: 3, y: 9, name: "Bäckerin Berta", look: "baker", color: "#e08a3c",
         talk: () => ({ lines: [`Guten Morgen, ${hero()}!`, "Bist du nicht die Öffnerin der Brücken? Im Flussdorf erzählen sie immer noch von dir!", "Dank dir konnten die Wagen mit dem Mehl zum Erntefest fahren. Heute gibt es frische Brezeln!", "Über unseren Fluss kommst du übrigens nur über die Brücke."] }) },
       { x: 12, y: 6, name: "Ritter Bruno", look: "guard", color: "#4a74b5",
         talk: () => ({ lines: ["Halt! Wer da?", `Ach, du bist es, ${hero()}! Die Freundin der Freundlichen Burg!`, "Ich hab gehört, du hast dort drei Tore mit Rätseln geöffnet, damit das Festmahl beginnen konnte.", "Unsere Brücke ist sicher. Auf geht's, Ritterin!"] }) },
+      { x: 11, y: 9, name: "Pfarrer Josef", look: "priest", color: "#3a3a4a",
+        talk: () => ({ lines: [`Grüß Gott, ${hero()}! Schön, dass du vorbeikommst.`, "Komm, ich gebe dir meinen Segen für deine Abenteuer.",
+          "Der Herr behüte dich auf all deinen Wegen. Viel Glück, kleine Ritterin!"], then: () => { sfx.correct(); sparkle(player.x * TILE + 24, player.y * TILE, 18); } }) },
+      shopkeeper("fischerei"),
       { x: 8, y: 5, name: "Zauberin Willa", look: "wizard", color: "#8a5cc7",
         talk: () => state.gateOpen
           ? { lines: [`Das Tor ist offen! Gut gerechnet, ${hero()}.`, "Hinter dem Tor beginnt das Waldviertel. Ganz am Ende des Waldes, im Berg, wohnt ein Drache. Er liebt Rätsel!"] }
@@ -350,14 +378,23 @@ const SCENES = {
       "TppppppXXppppppT",
       "TppppppXXppppppT",
       "TppppppppppppppT",
-      "pppppppppppppppT",
-      "TppHHppppppHHppT",
-      "TGGHHGGFGGGHHGGT",
+      "pppUUppppppUUppT",
+      "TppUUppppppUUppT",
+      "TGGppGGFGGGppGGT",
       "TTTTTTTTTTTTTTTT",
     ],
-    shops: { "1,1": "schmiede", "5,1": "laden", "11,1": "zuckerl" },
+    shops: { "1,1": "schmiede", "5,1": "laden", "11,1": "zuckerl", "3,8": "schneiderei", "11,8": "hutmacherei" },
     coins: [[14, 7], [1, 6], [8, 9]],
-    npcs: [ shopkeeper("schmiede"), shopkeeper("laden"), shopkeeper("zuckerl") ],
+    npcs: [ shopkeeper("schmiede"), shopkeeper("laden"), shopkeeper("zuckerl"), shopkeeper("schneiderei"), shopkeeper("hutmacherei"),
+      { x: 6, y: 6, name: "Hänsel", look: "boy", color: "#5a8ad0", wander: true,
+        talk: () => ({ lines: ["Meine Stiefmama macht heute mit uns eine Wanderung in den Wald!"] }) },
+      { x: 9, y: 5, name: "Gretel", look: "girl", color: "#e0608a", wander: true,
+        talk: () => ({ lines: ["Ich freu mich schon so auf unsere Wanderung heute!"] }) },
+      { x: 9, y: 3, name: "Mama", look: "mom", color: "#d0569a", gone: () => !leftHome(),
+        talk: () => state.dragonFriend
+          ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`, "Schau, Valeria Isabella lächelt im Schlaf. Sie ist auch stolz auf ihre große Schwester!"] }
+          : { lines: [`Hallo, ${hero()}! Ich schau mich nur ein bisschen bei den Geschäften um.`, "Valeria Isabella schläft tief und fest. Der Markt gefällt ihr!"] } },
+    ],
     warps: [ { x: 0, y: 8, to: "village", tx: 14, ty: 8, dir: "left" } ],
   },
   home: {
@@ -369,26 +406,53 @@ const SCENES = {
       "TGGGGNGPKKAAGGbT",
       "TbGGFGGPKKAAGOGT",
       "TGGGGGGPPPGGGFGT",
-      "TTGwwGGGGGFGGGTT",
-      "TGGwwGGGGGGvvvGT",
-      "TYGGGGbGGGGvvvYT",
-      "TTGGFGGGGGGGFGTT",
-      "TTTYGGGGGGGGGTTT",
-      "TTTTTTYTTTTTTTTT",
+      "TTGwwGGPGGFGGGTT",
+      "TGGwwGGPGGGvvvGT",
+      "TYGGGGbPGGGvvvYT",
+      "TTGGFGGPGGGGFGTT",
+      "TTTYGGGzGGGGGTTT",
+      "TTTTTTYPTTTTTTTT",
     ],
+    // Mama and Daddy wait at the door until Shark leaves home for the first time (the intro
+    // uses the first two). After that Daddy works in the garden and Mama goes to the market.
     npcs: [
-      { x: 11, y: 5, name: "Papa", look: "dad", color: "#5b8c3a",
+      { x: 11, y: 5, name: "Daddy", look: "dad", color: "#5b8c3a", gone: () => leftHome(),
+        talk: () => ({ lines: ["Pass gut auf dich auf, kleine Ritterin.", "Wenn deine kleine Schwester größer ist, erzählst du ihr von all deinen Abenteuern!", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!"] }) },
+      { x: 10, y: 5, name: "Mama", look: "mom", color: "#d0569a", gone: () => leftHome(),
+        talk: () => ({ lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Pssst... deine kleine Schwester Valeria Isabella schläft gerade in meinem Arm.", "Heute Abend erzählst du mir wieder eine Geschichte von Königen und Burgen, ja?", "Und komm pünktlich zum Abendessen heim!"] }) },
+      { x: 10, y: 8, name: "Daddy", look: "gardener", color: "#5b8c3a", dir: "right", gone: () => !leftHome(),
         talk: () => state.dragonFriend
-          ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen.", "Und Valeria Isabella hört sicher auch ganz gespannt zu!"] }
-          : { lines: ["Pass gut auf dich auf, kleine Ritterin.", "Wenn deine kleine Schwester größer ist, erzählst du ihr von all deinen Abenteuern!", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!", "Bei der Freundlichen Burg und im Flussdorf hast du auch gut nachgedacht. Das schaffst du!"] } },
-      { x: 10, y: 5, name: "Mama", look: "mom", color: "#d0569a",
-        talk: () => state.dragonFriend
-          ? { lines: [`Du hast dich mit einem Drachen angefreundet, ${hero()}? Ich bin so stolz auf dich!`, "Schau, Valeria Isabella lächelt im Schlaf. Sie ist auch stolz auf ihre große Schwester!"] }
-          : { lines: [`Hab ein schönes Abenteuer, ${hero()}! Der Weg nach Norden führt nach Gföhl.`, "Pssst... deine kleine Schwester Valeria Isabella schläft gerade in meinem Arm.", "Heute Abend erzählst du mir wieder eine Geschichte von Königen und Burgen, ja?", "Und komm pünktlich zum Abendessen heim!"] } },
+          ? { lines: ["Eine echte Ritterin! Du musst mir beim Abendessen alles erzählen.", "Und weißt du was? Ich habe den alten Weg nach Süden freigeschnitten. Dort steht der Wunschbrunnen!"] }
+          : { lines: ["Ich gieße gerade meine Karotten und Kürbisse.", "Mama ist mit Valeria Isabella auf den Markt nach Gföhl gegangen.", "Und denk dran: Wenn eine Rechnung schwer ist, mach zuerst die 10 voll!"] } },
     ],
     signs: { "5,3": "Litschgraben" },
     coins: [[4, 8], [12, 2], [10, 9]],
-    warps: [ { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" } ],
+    warps: [
+      { x: 7, y: 0, to: "village", tx: 7, ty: 10, dir: "up" },
+      { x: 7, y: 11, to: "wishwell", tx: 7, ty: 1, dir: "down" },
+    ],
+  },
+  // South of home, behind the brambles Daddy clears: answer bonus questions for Taler, as often as
+  // she likes, while the animals watch and cheer (see makeWellPuzzle and state.cheer).
+  wishwell: {
+    title: "Der Wunschbrunnen", cheers: true,
+    map: [
+      "TTTTTTTPTTTTTTTT",
+      "TTGGFGGPGGFGGGTT",
+      "TGGbGGGPGGGGbGGT",
+      "TGFGGGGPGGGFGGGT",
+      "TGGGGGaaGGGGGGGT",
+      "TGGGGGaaGGGFGGGT",
+      "TGFGGGGGGGGGGGGT",
+      "TGGGGFGGGGGbGGGT",
+      "TbGGGGGGGFGGGGGT",
+      "TGGGFGGGGGGGGFGT",
+      "TTGGGGGGGGGGGGTT",
+      "TTTTTTTTTTTTTTTT",
+    ],
+    npcs: [ animal("squirrel", 13, 2), animal("hare", 4, 8), animal("hedgehog", 11, 9), animal("doe", 12, 6), animal("fawn", 2, 5) ],
+    coins: [],
+    warps: [ { x: 7, y: 0, to: "home", tx: 7, ty: 10, dir: "up" } ],
   },
   forestSouth: {
     title: "Waldviertel", forest: true,
@@ -448,8 +512,8 @@ const SCENES = {
       "YYYRRRRRCRRRRYYY",
       "YYYYbGGGPGGOGYYY",
       "YYYOPPPPPGGGbYYY",
-      "YYGGPGGYYGWWWGYY",
-      "YbGGPGYYYGWWWGGY",
+      "YYGGPGGYYGWWWNYY",
+      "YbGGPGYYYGWIWGGY",
       "PPPPPPPPPPPPGGYY",
       "YYYGGGYYGGFPGGYY",
       "YYGGOGGPPPPPGbYY",
@@ -463,7 +527,7 @@ const SCENES = {
           ? { lines: [`Du bist mit Funki befreundet? Wie toll, ${hero()}!`, "Jetzt traue ich mich auch mal, ihn zu besuchen."] }
           : { lines: [`Hallo, ${hero()}! Ich bin Flocke, der Fuchs.`, "Siehst du die Höhle da oben im Berg? Dort wohnt Drache Funki.", "Er ist gar nicht gefährlich. Aber er liebt knifflige Rätsel. Viel Glück!"] } },
     ],
-    signs: { "8,10": "Nach Norden: Drachenhöhle.  Nach Süden: Tiefer Wald.  Nach Westen: Felsensteig." },
+    signs: { "8,10": "Nach Norden: Drachenhöhle.  Nach Süden: Tiefer Wald.  Nach Westen: Felsensteig.", "13,4": "Angeln verboten!" },
     coins: [[4, 9], [14, 5]],
     warps: [
       { x: 8, y: 1, to: "lair", tx: 7, ty: 10, dir: "up" },
@@ -585,7 +649,7 @@ const SCENES = {
       { x: 0, y: 5, to: "crossroads", tx: 14, ty: 5, dir: "left" },
     ],
   },
-  // West of Heidi's farm: four roads. North to Opie's Tischlerei, west to the gloomy
+  // West of Heidi's farm: four roads. North to Opi's Tischlerei, west to the gloomy
   // Dämmerlichtung, south to Oso's Honiglichtung.
   crossroads: {
     title: "Die Wegkreuzung",
@@ -659,7 +723,7 @@ const SCENES = {
     coins: [],
     warps: [ { x: 15, y: 5, to: "crossroads", tx: 1, ty: 5, dir: "right" } ],
   },
-  // Opie's carpenter's workshop (m, 2x2). He shaves bark off a log at his workbench (y).
+  // Opi's carpenter's workshop (m, 2x2). He shaves bark off a log at his workbench (y).
   workshop: {
     title: "Die Tischlerei",
     map: [
@@ -677,7 +741,7 @@ const SCENES = {
       "TTTTTTTPTTTTTTTT",
     ],
     npcs: [
-      { x: 9, y: 5, name: "Tischler Opie", look: "carpenter", color: "#a8642c", dir: "right", talk: () => opieTalk() },
+      { x: 9, y: 5, name: "Tischler Opi", look: "carpenter", color: "#a8642c", dir: "right", talk: () => opiTalk() },
       animal("squirrel", 12, 2),
     ],
     coins: [],
@@ -791,12 +855,14 @@ const SCENES = {
   },
   woodNW: {
     title: "Der Pilzwinkel", forest: true, fromJack: "nach Nordwesten",
+    // Omi lives in the mushroom clearing top right; `shrooms` are the ones Shark can pick.
+    shrooms: [[9, 2], [10, 1], [10, 3], [11, 2], [11, 4], [12, 3], [13, 2], [13, 4], [10, 2], [14, 3], [9, 4], [12, 4]],
     map: [
       "YYYYYYYYYYYYYYYY",
-      "YYYGGOGGYYGGGYYY",
-      "YYGGGGGGGGGOGGYY",
+      "YYYGGOGGYGGGGGYY",
+      "YYGGGGGGGGGGGGYY",
       "YGOGGbGGGGGGGGGY",
-      "YGGGGGGGOGGGbGGY",
+      "YGGGGGGGOGGGGGGY",
       "YGGOGGGPPPPPPPPP",
       "YGGGGGGPGGGGGGGY",
       "YbGGGOGPGGOGGGGY",
@@ -806,7 +872,7 @@ const SCENES = {
       "YYYYYYYPYYYYYYYY",
     ],
     toolSpots: [[3, 1], [2, 9], [12, 7]],
-    npcs: [ animal("fawn", 10, 3), animal("hedgehog", 4, 7) ],
+    npcs: [ { x: 12, y: 2, name: "Omi", look: "omi", color: "#7a5a8a", talk: () => omiTalk() }, animal("fawn", 5, 2), animal("hedgehog", 4, 7) ],
     coins: [],
     warps: [
       { x: 7, y: 11, to: "woodW", tx: 7, ty: 1, dir: "down" },
@@ -1163,52 +1229,52 @@ function osoTalk() {
     "Hilfst du mir? Die Bienen haben drei Malaufgaben."], then: ask };
 }
 
-/* ---- Tischler Opie: three wood tasks with numbers under 20, then he sends Shark to find Jack,
+/* ---- Tischler Opi: three wood tasks with numbers under 20, then he sends Shark to find Jack,
         whose wood delivery is late. ---- */
-const opieNpc = () => SCENES.workshop.npcs[0];
-function makeOpiePuzzle(i) {
+const opiNpc = () => SCENES.workshop.npcs[0];
+function makeOpiPuzzle(i) {
   const base = { title: `Holzaufgabe ${i + 1} von 3`, color: "#a8642c" };
   let r;
   if (i === 0) {
-    const { a, b } = fresh("opie0", () => { const a = rint(6, 9); return { a, b: rint(11 - a, 9) }; }), fill = 10 - a;
+    const { a, b } = fresh("opi0", () => { const a = rint(6, 9); return { a, b: rint(11 - a, 9) }; }), fill = 10 - a;
     r = { text: pick([`In der Werkstatt liegen ${a} Bretter. Draußen liegen noch ${b} Bretter. Wie viele Bretter sind das zusammen?`,
-                      `Opie hobelt am Morgen ${a} Bretter glatt und am Nachmittag noch ${b}. Wie viele Bretter sind das zusammen?`]),
+                      `Opi hobelt am Morgen ${a} Bretter glatt und am Nachmittag noch ${b}. Wie viele Bretter sind das zusammen?`]),
           answer: a + b, visual: { kind: "tenadd", a, b },
           hint: ["Mach zuerst die 10 voll!", `${a} + ${fill} = 10.  Von der ${b} bleiben noch ${b - fill}.`, `10 + ${b - fill} = ?`] };
   } else if (i === 1) {
-    const { m, s } = fresh("opie1", () => { const m = rint(11, 18); return { m, s: rint(Math.max(2, m - 9), 9) }; }), back = m - 10, rest = s - back;
-    r = { text: pick([`Neben der Tischlerei lagen ${m} Baumstämme. Opie hat ${s} davon zersägt. Wie viele Stämme liegen noch da?`,
-                      `Opie hatte ${m} Holzlatten. Für einen Gartenzaun hat er ${s} gebraucht. Wie viele Latten hat er noch?`]),
+    const { m, s } = fresh("opi1", () => { const m = rint(11, 18); return { m, s: rint(Math.max(2, m - 9), 9) }; }), back = m - 10, rest = s - back;
+    r = { text: pick([`Neben der Tischlerei lagen ${m} Baumstämme. Opi hat ${s} davon zersägt. Wie viele Stämme liegen noch da?`,
+                      `Opi hatte ${m} Holzlatten. Für einen Gartenzaun hat er ${s} gebraucht. Wie viele Latten hat er noch?`]),
           answer: m - s, visual: { kind: "tensub", m, s },
           hint: [`Erst zurück bis zur 10: ${m} − ${back} = 10.`, `Die ${s} sind ${back} und ${rest}. Also noch ${rest} wegnehmen:`, `10 − ${rest} = ?`] };
   } else {
-    const { b, q } = fresh("opie2", () => { const b = rint(2, 3); return { b, q: rint(3, b === 2 ? 9 : 6) }; });
-    r = { text: `Opie hat ${b * q} Nägel und ${b} Bretter. In jedes Brett kommen gleich viele Nägel. Wie viele Nägel kommen in jedes Brett?`,
+    const { b, q } = fresh("opi2", () => { const b = rint(2, 3); return { b, q: rint(3, b === 2 ? 9 : 6) }; });
+    r = { text: `Opi hat ${b * q} Nägel und ${b} Bretter. In jedes Brett kommen gleich viele Nägel. Wie viele Nägel kommen in jedes Brett?`,
           answer: q, visual: { kind: "share", baskets: b, each: q, wood: true },
           hint: ["Leg reihum in jedes Brett einen Nagel.", `Bei ${q - 1} pro Brett sind noch ${b} übrig: einer für jedes.`, `${q - 1} + 1 = ?`] };
   }
   return { ...base, ...r,
     onSolve() {
-      state.progress.opie = i + 1;
+      state.progress.opi = i + 1;
       if (i < 2) {
         saveGame(); sfx.coin();
-        return openDialog(opieNpc(), { lines: [pick(["Genau richtig! Du rechnest so genau wie ich säge.", "Bravo! Das passt wie angegossen."]),
-          i ? "Und jetzt die letzte Aufgabe!" : "Ich hab noch zwei Aufgaben für dich."], then: () => openPuzzle(makeOpiePuzzle(i + 1)) });
+        return openDialog(opiNpc(), { lines: [pick(["Genau richtig! Du rechnest so genau wie ich säge.", "Bravo! Das passt wie angegossen."]),
+          i ? "Und jetzt die letzte Aufgabe!" : "Ich hab noch zwei Aufgaben für dich."], then: () => openPuzzle(makeOpiPuzzle(i + 1)) });
       }
-      state.quests.add("opie");
+      state.quests.add("opi");
       saveGame(); sfx.fanfare(); sparkle(player.x * TILE + 24, player.y * TILE, 24);
-      openDialog(opieNpc(), { lines: [`Danke, ${hero()}! Jetzt ist meine Werkstatt wieder in Ordnung.`,
+      openDialog(opiNpc(), { lines: [`Danke, ${hero()}! Jetzt ist meine Werkstatt wieder in Ordnung.`,
         "Aber ich habe ein Problem: Holzfäller Jack wollte mir heute frisches Holz bringen. Er ist schon viel zu spät dran!",
         "Das ist gar nicht seine Art. Kannst du im Wald im Norden nachschauen, ob bei ihm alles in Ordnung ist?"] });
     },
   };
 }
-function opieTalk() {
+function opiTalk() {
   if (state.quests.has("jack")) return { lines: [`Das Holz von Jack ist angekommen! Jetzt kann ich endlich weiterarbeiten. Danke, ${hero()}!`, "Schau mal, wie schön sich die Rinde vom Stamm schälen lässt. Ritsch, ratsch!"] };
-  if (state.quests.has("opie")) return { lines: ["Hast du Holzfäller Jack schon gefunden? Sein Wald liegt gleich hier im Norden."] };
-  const n = state.progress.opie, ask = () => openPuzzle(makeOpiePuzzle(n));
+  if (state.quests.has("opi")) return { lines: ["Hast du Holzfäller Jack schon gefunden? Sein Wald liegt gleich hier im Norden."] };
+  const n = state.progress.opi, ask = () => openPuzzle(makeOpiPuzzle(n));
   if (n) return { lines: [`Schön, dass du wieder da bist! Hier ist Aufgabe ${n + 1}.`], then: ask };
-  return { lines: [`Grüß dich! Ich bin Opie, der Tischler. Ich schäle gerade die Rinde von diesem Stamm.`,
+  return { lines: [`Grüß dich! Ich bin Opi, der Tischler. Ich schäle gerade die Rinde von diesem Stamm.`,
     "Aus dem Holz baue ich Tische, Stühle und Schaukelpferde.", "In meiner Werkstatt ist heute alles durcheinander. Hilfst du mir beim Rechnen?"], then: ask };
 }
 
@@ -1287,14 +1353,14 @@ function toolClues() {
 function jackTalk() {
   if (state.quests.has("jack")) return { lines: state.quests.has("trunk")
     ? [`Du hast den Baum in der Dämmerlichtung weggehackt? Bravo, ${hero()}! Aus dir wird noch eine echte Holzfällerin.`]
-    : ["Danke nochmal für meine Werkzeuge! Opie hat sein Holz bekommen.", "In der Dämmerlichtung ist ein großer Baum umgefallen. Mit meiner alten Axt kommst du da durch!"] };
+    : ["Danke nochmal für meine Werkzeuge! Opi hat sein Holz bekommen.", "In der Dämmerlichtung ist ein großer Baum umgefallen. Mit meiner alten Axt kommst du da durch!"] };
   if (TOOL_NAMES.every(has)) {
     return { lines: ["Meine Säge, meine Axt und mein Dechsel! Du hast sie alle gefunden!"], then: () => {
       state.quests.add("jack");
       state.inventory = state.inventory.filter(i => !TOOL_NAMES.includes(i));
       state.inventory.push("Axt");
       saveGame(); sfx.fanfare(); confetti();
-      openDialog(jackNpc(), { lines: ["Jetzt mache ich schnell das Holz für Opie fertig und bringe es ihm. Hau ruck!",
+      openDialog(jackNpc(), { lines: ["Jetzt mache ich schnell das Holz für Opi fertig und bringe es ihm. Hau ruck!",
         `Und das ist für dich, ${hero()}: meine alte Axt. Sie ist klein, aber sehr scharf.`,
         "Damit kommst du durch jeden umgefallenen Baum. Zum Beispiel in der Dämmerlichtung!"] });
     } };
@@ -1303,7 +1369,7 @@ function jackTalk() {
   if (!state.progress.jackMet) {
     state.progress.jackMet = true;
     return { lines: ["Oje, oje! Hallo! Ich bin Jack, der Holzfäller.", "Heute Nacht haben ein freches Eichhörnchen und eine diebische Elster meine Werkzeuge gestohlen!",
-      "Meine Säge, meine Axt und meinen Dechsel. Ohne sie kann ich das Holz für Tischler Opie nicht fertig machen.", "Ich habe gesehen, wohin sie verschwunden sind:",
+      "Meine Säge, meine Axt und meinen Dechsel. Ohne sie kann ich das Holz für Tischler Opi nicht fertig machen.", "Ich habe gesehen, wohin sie verschwunden sind:",
       ...clues, "Bringst du mir meine Werkzeuge zurück? Die Wege führen rund um meinen Wald."] };
   }
   const found = TOOL_NAMES.filter(has).length;
@@ -1325,6 +1391,207 @@ function trunkTalk() {
   }
   if (has("Axt")) return openDialog(sign, { lines: ["Du hast zwar eine Axt, aber das ist die Axt von Holzfäller Jack. Bring sie ihm zuerst zurück!"] });
   openDialog(sign, { lines: ["Ein riesiger Baum ist umgefallen und versperrt den Weg.", "Mit einer Axt kämst du hier durch! Vielleicht kann dir ein Holzfäller helfen."] });
+}
+
+/* ---- People who move as the story goes on: an NPC with `gone()` is away while it returns true.
+        After Shark first leaves home, Daddy works in the garden and Mama shops in Gföhl. ---- */
+const leftHome = () => state.visited.has("village");
+const liveNpcs = sc => (sc.npcs || []).filter(n => !n.gone || !n.gone());
+
+/* ---- Fishing: buy the rod at the Fischerei by the river, fish from the dock at Am Drachenberg.
+        A countdown runs from 5 to 0 and one number lights up: press while it shows to catch a fish.
+        The fishery buys FISH_LIMIT fish per game, 1 Taler each. ---- */
+const FISH = ["Karpfen", "Bachforelle", "Hecht", "Schleie", "Zander"];
+const FISH_LIMIT = 10, FISH_STEP = 0.8;   // seconds per number in the countdown
+const fishLeft = () => FISH_LIMIT - state.fishSold - state.fish.length;
+function startFishing() {
+  const sign = { name: "Teich", color: "#4a8fc0", look: "sign" };
+  if (!has("Angel")) return openDialog(sign, { lines: ["Hier im Teich schwimmen Fische! Aber du hast noch keine Angel.", "Angeln gibt es bei der Fischerei am Fluss in Gföhl."] });
+  if (fishLeft() <= 0) return openDialog(sign, { lines: [state.fish.length
+    ? "Dein Fischkorb ist voll. Bring die Fische zur Fischerei in Gföhl!"
+    : "Die Fische haben sich alle versteckt. Du hast schon so viele gefangen, wie die Fischerei braucht."] });
+  sfx.whoosh();
+  state.walk = null;
+  state.fishing = { t: 0, lit: rint(1, 4), result: null, rt: 0 };
+}
+function updateFishing(dt) {
+  const f = state.fishing;
+  if (f.result) { if ((f.rt += dt) > 1.6) state.fishing = null; return; }
+  f.t += dt;
+  const n = 5 - Math.floor(f.t / FISH_STEP);
+  const tried = input.pressed.has("action") || input.typed.includes("enter") || f.tapped;
+  f.tapped = false;
+  if (tried || n < 0) {
+    if (tried && n === f.lit) {
+      const fish = pick(FISH);
+      state.fish.push(fish);
+      f.result = { ok: true, fish };
+      saveGame(); sfx.correct(); sfx.splash();
+      sparkle(player.x * TILE + 24, (player.y - 1) * TILE + 24, 20);
+      showToast(`${fish}! Du hast ${state.fish.length} Fisch${state.fish.length > 1 ? "e" : ""} im Korb.`);
+    } else {
+      f.result = { ok: false };
+      sfx.splash();
+      showToast(n < 0 || n < f.lit ? "Zu spät! Der Fisch ist weggeschwommen." : "Zu früh! Der Fisch ist weggeschwommen.");
+    }
+  }
+}
+function fisherTalk() {
+  const keeper = scene().npcs.find(n => n.shop === "fischerei");
+  if (state.fish.length) {
+    const n = state.fish.length, kinds = [...new Set(state.fish)].join(", ");
+    state.fishSold += n; state.taler += n; state.fish = [];
+    saveGame(); sfx.coin();
+    const done = state.fishSold >= FISH_LIMIT;
+    return { lines: [`Oh, ${n === 1 ? "ein schöner Fisch" : n + " schöne Fische"}! ${kinds}.`, `Für jeden Fisch bekommst du 1 Taler. Das sind ${n} Taler!`,
+      done ? "Danke! Jetzt haben wir genug Fische. Mehr brauchen wir nicht." : `Jetzt hast du ${state.taler} Taler.`],
+      then: () => has("Angel") ? null : openShop("fischerei") };
+  }
+  if (state.fishSold >= FISH_LIMIT) return { lines: [`Grüß dich, ${hero()}! Danke für all die Fische. Wir haben jetzt genug!`] };
+  return { lines: [`Grüß dich, ${hero()}! Willkommen in der Fischerei.`, SHOPS.fischerei.chat,
+    has("Angel") ? "Bring mir deine Fische. Für jeden bekommst du 1 Taler!" : "Mit einer Angel kannst du dort fischen. Für jeden Fisch zahle ich dir 1 Taler!"],
+    then: () => has("Angel") ? null : openShop("fischerei") };
+}
+
+/* ---- The wishing well: bonus questions for Taler, as often as she likes. ---- */
+function makeWellPuzzle(level) {
+  const [name, reward] = SHOPS.brunnen.items[level];
+  let r;
+  if (level === 0) {
+    if (Math.random() < 0.5) {
+      const { a, b } = fresh("well0a", () => { const a = rint(5, 9); return { a, b: rint(11 - a, 9) }; }), fill = 10 - a;
+      r = { big: `${a} + ${b} = ?`, answer: a + b, visual: { kind: "tenadd", a, b },
+            hint: ["Mach zuerst die 10 voll!", `${a} + ${fill} = 10.  Von der ${b} bleiben noch ${b - fill}.`, `10 + ${b - fill} = ?`] };
+    } else {
+      const { m, s } = fresh("well0s", () => { const m = rint(11, 18); return { m, s: rint(Math.max(2, m - 9), 9) }; }), back = m - 10, rest = s - back;
+      r = { big: `${m} − ${s} = ?`, answer: m - s, visual: { kind: "tensub", m, s },
+            hint: [`Erst zurück bis zur 10: ${m} − ${back} = 10.`, `Die ${s} sind ${back} und ${rest}. Also noch ${rest} wegnehmen:`, `10 − ${rest} = ?`] };
+    }
+  } else if (level === 1) {
+    const { a, b } = fresh("well1", () => {
+      let a, b;
+      do { const sum = rint(25, 60); a = rint(11, sum - 11); b = sum - a; } while (a % 10 === 0 || b % 10 === 0);
+      return { a, b };
+    });
+    const ta = a - a % 10, tb = b - b % 10, oa = a % 10, ob = b % 10;
+    r = { big: `${a} + ${b} = ?`, answer: a + b, visual: { kind: "bigadd", a, b },
+          hint: [`Erst die Zehner: ${ta} + ${tb} = ${ta + tb}.`, `Dann die Einer: ${oa} + ${ob} = ${oa + ob}.`, `${ta + tb} + ${oa + ob} = ?`] };
+  } else {
+    const { a, b } = fresh("well2", () => ({ a: rint(2, 9), b: rint(2, 9) }));
+    let hint;
+    if (a === 9) hint = [`Rechne zuerst 10 · ${b} = ${10 * b}.`, `Das ist einmal die ${b} zu viel. Nimm sie wieder weg:`, `${10 * b} − ${b} = ?`];
+    else if (a <= 2 || a === 5 || a === 10) hint = [`Das ist ${a} mal die ${b}. Zähl in ${b}er-Schritten!`, Array.from({ length: a - 1 }, (_, k) => (k + 1) * b).join(", ") + " ...", `${(a - 1) * b} + ${b} = ?`];
+    else { const k = a > 5 ? 5 : 2, q = a - k; hint = ["Mach zwei leichte Aufgaben daraus!", `${k} · ${b} = ${k * b}   und   ${q} · ${b} = ${q * b}`, `${k * b} + ${q * b} = ?`]; }
+    r = { big: `${a} · ${b} = ?`, answer: a * b, visual: { kind: "times", a, b, plain: a <= 2 || a === 5 }, hint };
+  }
+  return { ...r, title: `Wunschbrunnen: ${name}`, color: "#4a8fc0",
+    text: `Wirf eine Rechnung in den Brunnen! Richtig gelöst bringt sie dir ${reward} Taler.`,
+    onSolve() {
+      state.taler += reward;
+      saveGame(); sfx.coin();
+      state.cheer = { t: 0 };
+      const [wx, wy] = wellSpot();
+      for (let i = 0; i < reward; i++) setTimeout(() => sparkle(wx, wy, 14), i * 180);
+      showToast(`+${reward} Taler! Du hast jetzt ${state.taler} Taler.`);
+      openShop("brunnen");
+    },
+  };
+}
+const wellTiles = () => { const out = []; scene().map.forEach((row, y) => [...row].forEach((t, x) => t === "a" && out.push([x, y]))); return out; };
+function wellSpot() {   // the middle of the wishing well in pixels
+  const sc = SCENES.wishwell;
+  for (let y = 0; y < ROWS; y++) { const x = sc.map[y].indexOf("a"); if (x >= 0) return [(x + 1) * TILE, (y + 1) * TILE]; }
+  return [W / 2, H / 2];
+}
+
+/* ---- Omi in the Pilzwinkel: a subtraction tells how many mushrooms (2 to 10) she needs.
+        Shark picks them in the clearing (stepping on them) and Omi brews her a courage potion. ---- */
+const omiNpc = () => SCENES.woodNW.npcs.find(n => n.look === "omi");
+const pickedShrooms = new Set();   // picked this visit; they grow back when she comes again
+function makeOmiPuzzle() {
+  const { m, s } = fresh("omi", () => { const a = rint(2, 10), s = rint(Math.max(2, 11 - a), Math.min(9, 19 - a)); return { m: a + s, s }; });
+  const a = m - s, back = m - 10;
+  const hint = s > back
+    ? [`Erst zurück bis zur 10: ${m} − ${back} = 10.`, `Die ${s} sind ${back} und ${s - back}. Also noch ${s - back} wegnehmen:`, `10 − ${s - back} = ?`]
+    : [`${m} ist 10 und ${back}.`, `${back} − ${s} = ${back - s}.`, `10 + ${back - s} = ?`];
+  return {
+    title: "Omis Pilzrätsel", color: "#7a5a8a",
+    text: `Ich hatte ${m} Pilze im Korb, aber ${s} sind unterwegs herausgefallen. Wie viele sind noch drin? So viele brauche ich von dir!`,
+    big: `${m} − ${s} = ?`, answer: a, visual: { kind: "tensub", m, s }, hint,
+    onSolve() {
+      state.progress.omiNeed = a; state.progress.omiPicked = 0; pickedShrooms.clear();
+      saveGame(); sfx.correct();
+      openDialog(omiNpc(), { lines: [`Genau, ${a}! Du bist ein kluges Kind.`, `Pflück mir bitte ${a} Pilze hier auf meiner Lichtung. Stell dich einfach auf einen Pilz, dann pflückst du ihn.`] });
+    },
+  };
+}
+function omiTalk() {
+  const { omiNeed: need, omiPicked: got } = state.progress;
+  if (state.quests.has("omi")) return { lines: ["Hast du meinen Mutzaubertrank noch gut eingepackt?", "Wenn du einmal große Angst hast, trink einen Schluck. Dann wirst du ganz mutig."] };
+  if (need && got >= need) {
+    return { lines: [`Wunderbar, genau ${need} Pilze! Daraus braue ich dir etwas ganz Besonderes.`, "Blubber, blubber, zisch... Fertig!"], then: () =>
+      finishQuest("omi", "Mutzaubertrank", omiNpc(), ["Hier, ein Mutzaubertrank für dich!", "Wenn du einmal große Angst hast, trink einen Schluck. Dann wirst du ganz mutig."]) };
+  }
+  if (need) return { lines: [`Du hast schon ${got} von ${need} Pilzen. Sie wachsen hier überall auf meiner Lichtung.`] };
+  return { lines: ["Grüß dich, Kind! Ich bin die Omi. Ich wohne hier bei den Pilzen.", "Ich möchte eine Pilzsuppe kochen, aber ich bin schon alt und mein Rücken tut weh.",
+    "Hilfst du mir beim Pilzesammeln? Zuerst ein kleines Rätsel!"], then: () => openPuzzle(makeOmiPuzzle()) };
+}
+function pickShroom() {
+  const sc = scene(), key = `${player.x},${player.y}`;
+  if (!sc.shrooms || !sc.shrooms.some(([x, y]) => x === player.x && y === player.y) || pickedShrooms.has(key)) return;
+  const p = state.progress;
+  if (!p.omiNeed || state.quests.has("omi")) return;
+  if (p.omiPicked >= p.omiNeed) {
+    if (!state.toast || state.toast.t > 2.5) showToast("Dein Korb ist voll! Bring die Pilze zu Omi.");
+    return;
+  }
+  pickedShrooms.add(key);
+  p.omiPicked++;
+  saveGame(); sfx.coin();
+  sparkle(player.x * TILE + 24, player.y * TILE + 20, 10);
+  showToast(p.omiPicked >= p.omiNeed ? `${p.omiPicked} von ${p.omiNeed} Pilzen. Dein Korb ist voll! Bring die Pilze zu Omi.` : `Pilz gepflückt! ${p.omiPicked} von ${p.omiNeed}.`);
+}
+
+/* ---- Wild boars: get too close and one charges, bumps Shark and knocks her back a square.
+        Harmless; if the square behind her is blocked she only wobbles. ---- */
+function updateBoars(dt) {
+  const sc = scene();
+  if (state.dialog || state.puzzle || state.shop || state.fishing || state.crossing || fade.active) return;
+  for (const n of liveNpcs(sc)) {
+    if (n.look !== "boar") continue;
+    n.cool = (n.cool || 0) - dt;
+    if (n.lunge !== undefined && (n.lunge += dt) > 0.35) n.lunge = undefined;
+    if (n.cool > 0 || (n.t !== undefined && n.t < 1) || player.moving) continue;
+    const dx = player.x - n.x, dy = player.y - n.y, dist = Math.abs(dx) + Math.abs(dy);
+    if (dist === 1) {
+      n.dir = dx > 0 ? "right" : dx < 0 ? "left" : n.dir; n.lunge = 0; n.cool = 4; n.wait = 2;
+      knockPlayer(dx, dy);
+    } else if (dist === 2 && (dx === 0 || dy === 0)) {          // charge one square closer first
+      const mx = n.x + dx / 2, my = n.y + dy / 2, t = tileAt(mx, my);
+      if (t === null || SOLID.has(t) || t === "W" || npcAt(mx, my)) continue;
+      if (n.hx === undefined) Object.assign(n, { hx: n.x, hy: n.y });
+      n.dir = dx > 0 ? "right" : dx < 0 ? "left" : n.dir;
+      Object.assign(n, { fx: n.x, fy: n.y, x: mx, y: my, t: 0, wait: 2 });
+      sfx.grunt();
+    }
+  }
+}
+function knockPlayer(dx, dy) {
+  const tx = player.x + dx, ty = player.y + dy, t = tileAt(tx, ty);
+  state.walk = null;
+  sfx.bump(); sfx.grunt();
+  if (t !== null && t !== "W" && t !== "I" && !isBlocked(tx, ty) && !scene().warps.some(w => w.x === tx && w.y === ty))
+    Object.assign(player, { fromX: player.x, fromY: player.y, x: tx, y: ty, t: 0, moving: true, dir: OPPOSITE[DIRS_OF(dx, dy)] || player.dir });
+  else state.wobble = { t: 0 };
+  showToast("Huch! Das Wildschwein hat dich angerempelt!");
+}
+const DIRS_OF = (dx, dy) => Object.keys(DIRS).find(d => DIRS[d][0] === dx && DIRS[d][1] === dy);
+
+/* ---- The Finsterwald gate: every time Shark tries it, a little werewolf peeks out and growls. ---- */
+function werewolfPeek() {
+  if (state.peek && state.peek.t < 2.4) return;
+  state.peek = { t: 0 };
+  setTimeout(() => sfx.growl(), 350);
 }
 
 /* ---- The sword in the stone: five multiplications, each one lights a red diamond.
@@ -1528,8 +1795,10 @@ const state = {
   gateOpen: false,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
   riddles: makeRiddleSet(),   // the three kinds the dragon asks; the numbers are new every time
-  quests: new Set(),          // "river", "franz", "heidi", "sword", "oso", "opie", "jack", "trunk" once solved
-  progress: { oso: 0, opie: 0, jackMet: false },   // how far Oso's and Opie's tasks are, and whether Jack has told his story
+  quests: new Set(),          // "river", "franz", "heidi", "sword", "oso", "opi", "jack", "trunk" once solved
+  progress: { oso: 0, opi: 0, jackMet: false, omiNeed: 0, omiPicked: 0 },   // Oso's and Opi's tasks, Jack's story, Omi's mushrooms
+  fish: [], fishSold: 0,      // fish in her bag, and how many the fishery has bought (FISH_LIMIT per game)
+  fishing: null, cheer: null, peek: null, wobble: null,   // the fishing countdown, cheering animals, the werewolf at the gate, a boar's bump
   toolHide: null,             // where the thieves sit with Jack's tools this game, see makeToolHide
   swordGems: 0, pull: null,   // lit diamonds around the stone, and the moment the sword comes free
   walk: null,                 // where a tap or click sends her, see worldTap
@@ -1559,7 +1828,7 @@ const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const SAVE_KEY = "ritterin-shark-saves", SLOT_COUNT = 3;
 const NAME_MAX = 9;                       // names stay under 10 characters
 const SAVE_ICONS = ["shield", "dragon", "fox", "fawn", "hedgehog", "squirrel", "owl", "salamander"];
-const QUESTS = ["river", "franz", "heidi", "sword", "oso", "opie", "jack", "trunk"];
+const QUESTS = ["river", "franz", "heidi", "sword", "oso", "opi", "jack", "trunk", "omi"];
 const RIDDLES_IN_WORLD = 4 + QUESTS.length;   // the gate, the dragon's three, and the quests
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -1580,8 +1849,10 @@ function cleanSave(s) {
     scene: spotOk ? s.scene : "home", entry: spotOk ? [x, y, dir] : [9, 5, "right"],
     gateOpen: s.gateOpen === true, metDragon: s.metDragon === true || solved > 0,
     riddlesSolved: solved, riddles: kinds.length === 3 ? kinds : makeRiddleSet(),
-    quests: strings(s.quests).filter(q => QUESTS.includes(q)),
-    progress: { oso: count((s.progress || {}).oso, 2), opie: count((s.progress || {}).opie, 2), jackMet: (s.progress || {}).jackMet === true },
+    quests: strings(s.quests).map(q => q === "op" + "ie" ? "opi" : q).filter(q => QUESTS.includes(q)),   // the carpenter was once spelt "Opie"
+    progress: { oso: count((s.progress || {}).oso, 2), opi: count((s.progress || {}).opi ?? (s.progress || {})["op" + "ie"], 2), jackMet: (s.progress || {}).jackMet === true,
+                omiNeed: count((s.progress || {}).omiNeed, 10), omiPicked: count((s.progress || {}).omiPicked, 10) },
+    fish: strings(s.fish).filter(f => FISH.includes(f)).slice(0, FISH_LIMIT), fishSold: count(s.fishSold, FISH_LIMIT),
     toolHide: cleanToolHide(s.toolHide) || makeToolHide(),
     swordGems: strings(s.quests).includes("sword") ? SWORD_GEMS : count(s.swordGems, SWORD_GEMS - 1),
     taler: count(s.taler, 99), inventory: strings(s.inventory),
@@ -1616,7 +1887,7 @@ function saveGame() {
   const ok = saves.write(s.slot, {
     name: s.saveName, icon: s.saveIcon, scene: s.scene, entry: s.entry,
     gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles, quests: [...s.quests], swordGems: s.swordGems,
-    progress: s.progress, toolHide: s.toolHide,
+    progress: s.progress, toolHide: s.toolHide, fish: s.fish, fishSold: s.fishSold,
     taler: s.taler, inventory: s.inventory, collected: [...s.collected], visited: [...s.visited],
   });
   state.saveNote = { t: 0, ok };
@@ -1627,7 +1898,8 @@ function startGame(slot, save, isNew) {
   Object.assign(state, {
     menu: null, slot, saveName: save.name, saveIcon: save.icon,
     gateOpen: save.gateOpen, crossing: null, quests: new Set(save.quests), swordGems: save.swordGems, pull: null, metDragon: save.metDragon,
-    progress: { ...save.progress }, toolHide: save.toolHide,
+    progress: { ...save.progress }, toolHide: save.toolHide, fish: save.fish.slice(), fishSold: save.fishSold,
+    fishing: null, cheer: null, peek: null, wobble: null,
     riddlesSolved: save.riddlesSolved, dragonFriend: save.riddlesSolved === 3, riddles: save.riddles,
     taler: save.taler, inventory: save.inventory, collected: new Set(save.collected), visited: new Set(save.visited),
     intro: isNew,
@@ -1794,11 +2066,12 @@ function tileAt(x, y) {
   return scene().map[y][x];
 }
 function npcAt(x, y) {
-  return scene().npcs.find(n => x >= n.x && x < n.x + (n.w || 1) && y >= n.y && y < n.y + (n.h || 1));
+  return liveNpcs(scene()).find(n => x >= n.x && x < n.x + (n.w || 1) && y >= n.y && y < n.y + (n.h || 1));
 }
 function isBlocked(x, y) {
   const t = tileAt(x, y);
   if (t === "x" && trunkGone() && tileAt(x - 1, y) === "P") return !!npcAt(x, y);   // the chopped trunk leaves the path free
+  if (t === "z") return !state.dragonFriend || !!npcAt(x, y);                       // brambles until Daddy clears them
   if (t === null || SOLID.has(t)) return true;
   if (t === "D" && !state.gateOpen) return true;
   if (t === "u" && !state.dragonFriend) return true;
@@ -1823,11 +2096,16 @@ function explore() {
 // What a tap at these canvas coordinates means: a person, a sign, a gate, the river, or just a place to go
 function worldTap(px, py, drag = false) {
   if (state.dialog || state.puzzle || state.shop || state.crossing || state.celebrate || state.pull || fade.active) return;
+  if (state.fishing) { state.fishing.tapped = true; return; }
   const x = Math.floor(px / TILE), y = Math.floor(py / TILE), t = tileAt(x, y), sc = scene();
   if (t === null) return;
   if (!drag) {
-    let npc = sc.npcs.find(n => px >= n.x * TILE && px < (n.x + (n.w || 1)) * TILE && py >= n.y * TILE - 16 && py < (n.y + (n.h || 1)) * TILE);
-    if (!npc && t === "U") npc = sc.npcs.find(n => n.shop && Math.abs(n.x - x) <= 1);      // tapping a shop means its shopkeeper
+    let npc = liveNpcs(sc).find(n => px >= n.x * TILE && px < (n.x + (n.w || 1)) * TILE && py >= n.y * TILE - 16 && py < (n.y + (n.h || 1)) * TILE);
+    if (!npc && t === "U") npc = sc.npcs.find(n => n.shop && Math.abs(n.x - x) <= 2 && Math.abs(n.y - y) <= 2);   // tapping a shop means its shopkeeper
+    if (!npc && "Ia".includes(t) || (!npc && t === "W" && tileAt(player.x, player.y) === "I")) {
+      if (t === "a") { state.walk = { tiles: wellTiles(), mark: mark(x, y) }; return; }
+      if (tileAt(player.x, player.y) === "I" && !player.moving) return startFishing();
+    }
     const mark = (mx, my) => ({ x: mx * TILE + 24, y: my * TILE + 24, t: 0 });
     if (npc) { state.walk = { npc, mark: mark(npc.x + ((npc.w || 1) - 1) / 2, npc.y + ((npc.h || 1) - 1) / 2) }; return; }
     if (sc.crossing && t === "W") {
@@ -1909,14 +2187,12 @@ function openDialog(npc, talk = npc.talk()) {
   state.dialog = { name: npc.name, color: npc.color, lines: talk.lines, then: talk.then, i: 0, chars: 0, wrapped: null };
 }
 
-// Opening scene: Mama and Papa send Shark off on her adventure
+// Opening scene: Mama and Daddy send Shark off on her adventure
 function startIntro() {
-  const [papa, mama] = SCENES.home.npcs;
+  const [daddy, mama] = SCENES.home.npcs;
   openDialog(mama, {
-    lines: ["Guten Morgen, mein Schatz! Deine kleine Schwester Valeria Isabella ist auch schon wach.", "Erst hast du die drei Tore der Freundlichen Burg geöffnet, dann die drei Brücken im Flussdorf.", "Und heute wartet schon dein nächstes Abenteuer!"],
-    then: () => openDialog(papa, {
-      lines: [`Wir sind so stolz auf dich, ${hero()}.`, "Hast du den Siegelring unserer Familie dabei? Gut. Er zeigt allen, dass du eine echte Ritterin bist.", "Folge dem Weg nach Norden. Und komm zum Abendessen wieder heim!"],
-    }),
+    lines: ["Guten Morgen, mein Schatz! Heute beginnt dein großes Abenteuer."],
+    then: () => openDialog(daddy, { lines: [`Wir sind so stolz auf dich, ${hero()}! Folge dem Weg nach Norden. Und komm zum Abendessen wieder heim!`] }),
   });
 }
 
@@ -1934,6 +2210,7 @@ function updateShop() {
     if (k === "esc")  { state.shop = null; return; }
     if (k === "enter" || k === "space") {
       const [name, price] = s.items[sh.sel];
+      if (s.well) { state.shop = null; sfx.select(); return openPuzzle(makeWellPuzzle(sh.sel)); }
       if (price === null) { sh.msg = `Leider ausverkauft! Schau später wieder vorbei.`; sfx.bump(); }
       else if (has(name)) { sh.msg = `Das hast du schon gekauft!`; sfx.bump(); }
       else if (price > state.taler) {
@@ -1957,7 +2234,7 @@ function makePayPuzzle(key, idx) {
   } else {
     hint = [change ? `Du gibst ${X} Taler, aber es kostet nur ${Y}.` : `Du hast ${X} Taler und gibst ${Y} her.`, `Zähl von ${Y} weiter bis ${X}. Wie viele Schritte sind das?`, `${X} − ${Y} = ?`];
   }
-  const keeper = SCENES.market.npcs.find(n => n.shop === key);
+  const keeper = scene().npcs.find(n => n.shop === key);
   return {
     title: s.title, color: s.roof,
     text: change ? `${art[0].toUpperCase() + art.slice(1)} ${name} kostet ${Y} Taler. Du gibst ${X} Taler. Wie viele Taler bekommst du zurück?`
@@ -2028,7 +2305,7 @@ function sparkle(x, y, n) {
 function updateWildlife(dt) {
   const sc = SCENES[state.scene];
   if (!sc || !sc.npcs) return;
-  for (const n of sc.npcs) {
+  for (const n of liveNpcs(sc)) {
     if (!n.wander) continue;
     if (n.hx === undefined) Object.assign(n, { hx: n.x, hy: n.y, fx: n.x, fy: n.y, t: 1, wait: 1 + Math.random() * 3 });
     if (n.t < 1) { n.t = Math.min(1, n.t + dt * 2); continue; }
@@ -2038,7 +2315,7 @@ function updateWildlife(dt) {
     n.dir = d;
     const t = tileAt(nx, ny);
     if (Math.abs(nx - n.hx) > 2 || Math.abs(ny - n.hy) > 2) continue;
-    if (t === null || SOLID.has(t) || t === "P" || t === "D" || t === "W") continue;
+    if (t === null || SOLID.has(t) || "PDWIz".includes(t)) continue;
     if (sc.warps.some(w => w.x === nx && w.y === ny) || npcAt(nx, ny)) continue;
     if ((nx === player.x && ny === player.y) || (nx === player.fromX && ny === player.fromY)) continue;
     Object.assign(n, { fx: n.x, fy: n.y, x: nx, y: ny, t: 0 });
@@ -2100,13 +2377,16 @@ function handleAction() {
     "Hier geht es nicht weiter. Dicke Bretter und Steine versperren den Tunnel.", "Mit einem Hammer kämst du hier durch! Vielleicht hat Schmied Sepp in Gföhl einen."] }); }
   if (t === "q") { sfx.select(); return openDialog(SWORD_VOICE, swordTalk()); }
   if (t === "x" && !trunkGone()) { sfx.select(); return trunkTalk(); }
+  if (t === "a") { sfx.select(); return openShop("brunnen"); }
+  if (t === "z" && !state.dragonFriend) { sfx.bump(); return openDialog({ name: "Gestrüpp", color: "#4f7a3e", look: "sign" }, { lines: ["Dornen und Gestrüpp versperren den alten Weg nach Süden.", "Da kommst du jetzt nicht durch. Vielleicht schneidet ihn eines Tages jemand frei."] }); }
+  if (tileAt(player.x, player.y) === "I") return startFishing();
   if (t === "g") { sfx.select(); return openDialog({ name: "Bienenstock", color: "#d99a1a", look: "sign" }, { lines: [state.quests.has("oso")
     ? "Summ, summ! Die Bienen fliegen fröhlich um ihren Stock."
     : "Summ, summ! Die Bienen sind ganz aufgeregt. Frag lieber zuerst den Bären Oso."] }); }
   const side = crossingSide();
   if (side && tileAt(fx, fy) === "W") return startCrossing(side);
   if (tileAt(fx, fy) === "j") {
-    sfx.select();
+    sfx.select(); werewolfPeek();
     openDialog({ name: "Unheimliches Tor", color: "#7a5a8a", look: "sign" }, { lines: [
       "Ein riesiges Eisentor mit Ketten und einem dicken Schloss. Dahinter ist es stockdunkel...",
       "Das Tor ist fest verschlossen. Vielleicht findest du eines Tages einen Weg hinein.",
@@ -2129,7 +2409,8 @@ function onBump(x, y) {
   if (tileAt(x, y) === "q" && !hasSunSword() && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Das Schwert! Drück die Leertaste!"); }
   if (tileAt(x, y) === "i" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Versperrt! Hier brauchst du einen Hammer."); }
   if (tileAt(x, y) === "u" && !state.dragonFriend && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Nur Funkis Freunde dürfen in den Tunnel!"); }
-  if (tileAt(x, y) === "j" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Das Tor ist fest verschlossen."); }
+  if (tileAt(x, y) === "j") { werewolfPeek(); if (!state.toast || state.toast.t > 2.5) { sfx.bump(); showToast("Das Tor ist fest verschlossen."); } }
+  if (tileAt(x, y) === "z" && !state.dragonFriend && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Dornen und Gestrüpp versperren den Weg nach Süden."); }
   if (tileAt(x, y) === "x" && !trunkGone() && (!state.toast || state.toast.t > 2.5)) {
     sfx.bump(); showToast(state.quests.has("jack") ? "Drück die Leertaste und hack den Baum weg!" : "Ein umgefallener Baum! Hier brauchst du eine Axt.");
   }
@@ -2149,6 +2430,7 @@ function onArrive() {
     sparkle(player.x * TILE + 24, player.y * TILE + 16, 12);
     showToast(`Ein Taler! Du hast jetzt ${state.taler} Taler.`);
   }
+  pickShroom();
   const w = scene().warps.find(w => w.x === player.x && w.y === player.y);
   if (w) { transitionTo(() => loadScene(w.to, w.tx, w.ty, w.dir)); return true; }
   return false;
@@ -2160,7 +2442,7 @@ function updatePlayer(dt) {
   let budget = dt * CONFIG.walkSpeed;
   while (budget > 0) {
     if (!p.moving) {
-      if (state.dialog || state.puzzle || fade.active) break;
+      if (state.dialog || state.puzzle || state.fishing || fade.active) break;
       if (input.dir()) state.walk = null;            // arrow keys take over
       const d = input.dir() || walkStep();
       if (!d) break;
@@ -2195,11 +2477,14 @@ function update(dt) {
   if (fade.active) return;
   if (state.intro) { state.intro = false; startIntro(); }
   updateWildlife(dt);
+  updateBoars(dt);
   updateEagle(dt);
+  for (const k of ["cheer", "peek", "wobble"]) if (state[k] && (state[k].t += dt) > 3) state[k] = null;
   if (state.pull) return updatePull(dt);
   if (state.puzzle) return updatePuzzle(dt);
   if (state.shop) return updateShop();
   if (state.crossing) return updateCrossing(dt);
+  if (state.fishing) return updateFishing(dt);
   if (state.celebrate && state.celebrate.t > 1.5 && input.pressed.has("action")) { state.celebrate = null; return; }
 
   if (input.pressed.has("action")) handleAction();
@@ -2486,7 +2771,8 @@ function drawShop(px, py, w, h, key) {
     ctx.arc(px + 13 + i * 14, py + 54, 7, 0, Math.PI); ctx.closePath(); fillStroke(i % 2 ? "#ffffff" : s.awning, 1.5);
   }
   ctx.beginPath(); ctx.rect(px + 12, py + 64, 34, 22); fillStroke("#cdeeff", 2);   // shop window with goods
-  const goods = { schmiede: ["#9aa7b8", "#c9a24a", "#9aa7b8"], laden: ["#e2433a", "#d9a066", "#ffd84a"], zuckerl: ["#ff6fa3", "#8a5024", "#ffd84a"] }[key];
+  const goods = { schmiede: ["#9aa7b8", "#c9a24a", "#9aa7b8"], laden: ["#e2433a", "#d9a066", "#ffd84a"], zuckerl: ["#ff6fa3", "#8a5024", "#ffd84a"],
+                  schneiderei: ["#4a7fd0", "#4fa36b", "#ff8fbf"], hutmacherei: ["#ffd84a", "#c8413a", "#ff8fbf"], fischerei: ["#9ab8c8", "#c8a87a", "#9ab8c8"] }[key];
   goods.forEach((c, i) => circ(px + 19 + i * 10, py + 78, 4, c, 1.3));
   rr(px + 54, py + 62, 22, 30, 8); fillStroke(PAL.wood, 2.5);
   dot(px + 71, py + 78, 2, PAL.gold);
@@ -2577,7 +2863,8 @@ function drawStones(c) {
 }
 
 const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn], ["i", drawBoardedEnd],
-                    ["g", drawBeeTree], ["m", drawWorkshop], ["r", drawHut], ["x", drawFallenTrunk]];
+                    ["g", drawBeeTree], ["m", drawWorkshop], ["r", drawHut], ["x", drawFallenTrunk],
+                    ["h", drawChurch], ["a", drawWishingWell]];
 
 function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
   ctx.font = `bold 13px ${UI_FONT}`;
@@ -2891,7 +3178,7 @@ function drawDarkOverlay() {   // gloomy tint, edge shadows and blinking eyes in
   }
 }
 
-/* ---- Crossroads country: the beehive tree, Opie's workshop, Jack's hut and his wood ---- */
+/* ---- Crossroads country: the beehive tree, Opi's workshop, Jack's hut and his wood ---- */
 function drawBeeTree(px, py) {   // a big old oak; the hive hangs from its right branch, bees buzz around it
   shadow(px + 48, py + 88, 44, 9);
   ctx.beginPath(); ctx.moveTo(px + 36, py + 92); ctx.quadraticCurveTo(px + 42, py + 60, px + 38, py + 34);
@@ -2915,7 +3202,7 @@ function drawBeeTree(px, py) {   // a big old oak; the hive hangs from its right
     dot(bx + 0.5, by, 0.9, PAL.ink);
   }
 }
-function drawWorkshop(px, py) {   // Opie's Tischlerei: plank walls, open double door, saw on the wall, sign on the gable
+function drawWorkshop(px, py) {   // Opi's Tischlerei: plank walls, open double door, saw on the wall, sign on the gable
   shadow(px + 48, py + 92, 46, 7);
   ctx.beginPath(); ctx.rect(px + 6, py + 38, 84, 54); fillStroke("#d9a066", 3);
   ctx.strokeStyle = "#a8642c"; ctx.lineWidth = 1.6;
@@ -2957,7 +3244,7 @@ function drawStump(px, py, x, y) {
   ell(px + 24, py + 22, 12, 5, "#e8c48a", 2);
   ctx.beginPath(); ctx.ellipse(px + 24, py + 22, 6, 2.4, 0, 0, TAU); ctx.strokeStyle = "#c8945a"; ctx.lineWidth = 1.2; ctx.stroke();
 }
-function drawWorkbench(px, py, x, y) {   // a log on a trestle; bark curls fly off while Opie works
+function drawWorkbench(px, py, x, y) {   // a log on a trestle; bark curls fly off while Opi works
   drawGrass(px, py, x, y);
   shadow(px + 24, py + 42, 20, 4);
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
@@ -3006,6 +3293,118 @@ function drawDimOverlay() {   // a dusky forest: darker than the Waldviertel, ki
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
+/* ---- Gföhl's church, the wishing well, the fishing dock and the brambles ---- */
+function drawChurch(px, py) {   // white walls, red roof, a tower with a green onion dome and a gold cross
+  shadow(px + 48, py + 92, 46, 7);
+  ctx.beginPath(); ctx.rect(px + 4, py + 40, 60, 52); fillStroke("#f6f1e6", 3);
+  ctx.beginPath(); ctx.moveTo(px - 2, py + 44); ctx.lineTo(px + 34, py + 18); ctx.lineTo(px + 70, py + 44); ctx.closePath(); fillStroke("#b8432f", 3);
+  ctx.beginPath(); ctx.rect(px + 62, py + 10, 30, 82); fillStroke("#f6f1e6", 3);          // tower
+  ell(px + 77, py + 6, 14, 12, "#4f8a6a", 2.5);                                          // onion dome
+  ctx.beginPath(); ctx.moveTo(px + 77, py - 6); ctx.lineTo(px + 77, py - 12); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.rect(px + 75.5, py - 30, 3, 20); fillStroke(PAL.gold, 1.4);          // the cross
+  ctx.beginPath(); ctx.rect(px + 70, py - 24, 14, 3); fillStroke(PAL.gold, 1.4);
+  circ(px + 77, py + 34, 7, "#ffe9a8", 2);                                               // clock
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px + 77, py + 34); ctx.lineTo(px + 77, py + 29); ctx.moveTo(px + 77, py + 34); ctx.lineTo(px + 80, py + 35); ctx.stroke();
+  rr(px + 70, py + 56, 14, 18, 7); fillStroke("#9fd0ff", 2);                              // tower window
+  rr(px + 24, py + 64, 20, 28, 10); fillStroke("#8a5a32", 2.5); dot(px + 39, py + 79, 1.8, PAL.gold);   // door
+  circ(px + 34, py + 50, 6, "#ff9ecb", 2);                                               // round rose window
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(px + 34, py + 50); ctx.lineTo(px + 34 + Math.cos(a) * 6, py + 50 + Math.sin(a) * 6); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1; ctx.stroke(); }
+  for (const wx of [10, 50]) { rr(px + wx, py + 56, 8, 16, 4); fillStroke("#9fd0ff", 1.8); }
+}
+function drawWishingWell(px, py) {   // a classic well: round stone wall, wooden roof, rope and bucket, with songbirds on top
+  const cx = px + 48, cy = py + 62, cheer = state.cheer ? Math.max(0, 1 - state.cheer.t / 2.5) : 0;
+  shadow(cx, cy + 26, 40, 8);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(cx + s * 30 - 4, py + 14, 8, 50); fillStroke(PAL.wood, 2.5); }   // posts
+  ell(cx, cy + 4, 36, 14, "#2a3a5a", 2.5);                                                 // the dark water inside
+  ctx.beginPath(); ctx.moveTo(cx - 36, cy + 4); ctx.lineTo(cx - 36, cy + 22); ctx.ellipse(cx, cy + 22, 36, 12, 0, Math.PI, 0, true); ctx.lineTo(cx + 36, cy + 4);
+  ctx.ellipse(cx, cy + 4, 36, 14, 0, 0, Math.PI); ctx.closePath(); fillStroke("#b8b0a4", 2.5);   // stone wall
+  ctx.strokeStyle = "#8d857a"; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 7; i++) { const x = cx - 30 + i * 10; ctx.beginPath(); ctx.moveTo(x, cy + 10 + (i % 2) * 6); ctx.lineTo(x, cy + 18 + (i % 2) * 6); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(cx - 34, cy + 15); ctx.quadraticCurveTo(cx, cy + 26, cx + 34, cy + 15); ctx.stroke();
+  for (const [mx, my] of [[-26, 20], [18, 24], [30, 12]]) dot(cx + mx, cy + my, 3.5, "#6b9a4a");   // moss
+  for (const [fx, c] of [[-40, "#ff8fbf"], [-32, "#ffd84a"], [34, "#b98ae8"], [42, "#ff8fbf"]]) { dot(cx + fx, cy + 28, 3, c); dot(cx + fx, cy + 28, 1.2, "#fff6c0"); }
+  ctx.beginPath(); ctx.moveTo(cx - 32, py + 16); ctx.lineTo(cx + 32, py + 16); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 5; ctx.stroke();   // crank bar
+  ctx.strokeStyle = PAL.wood; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 4, py + 16); ctx.lineTo(cx + 4, cy - 10); ctx.strokeStyle = "#c9a26a"; ctx.lineWidth = 1.8; ctx.stroke();   // rope
+  rr(cx - 3, cy - 12, 14, 11, 3); fillStroke("#8a5a32", 2);                                // bucket
+  ctx.beginPath(); ctx.moveTo(cx - 44, py + 18); ctx.lineTo(cx, py - 6); ctx.lineTo(cx + 44, py + 18); ctx.lineTo(cx + 38, py + 22); ctx.lineTo(cx, py + 2); ctx.lineTo(cx - 38, py + 22); ctx.closePath();
+  fillStroke("#b8432f", 2.5);                                                              // roof
+  for (let i = 0; i < 3; i++) {                                                            // songbirds on the roof; they flutter up when she gets one right
+    const bx = cx - 26 + i * 26, base = py + 6 - Math.abs(i - 1) * 8, up = cheer * (16 + 6 * Math.sin(time * 12 + i)), by = base - up;
+    const col = ["#e8823a", "#4a9fe8", "#e8c43a"][i];
+    ell(bx, by, 6, 5, col, 1.6); circ(bx + 4, by - 4, 3.6, col, 1.4);
+    ctx.beginPath(); ctx.moveTo(bx + 7, by - 4.5); ctx.lineTo(bx + 10, by - 3.5); ctx.lineTo(bx + 7, by - 2.5); ctx.closePath(); fillStroke("#ffd84a", 0.8);
+    dot(bx + 4.8, by - 4.8, 0.9, PAL.ink);
+    const flap = cheer ? Math.sin(time * 30 + i) * 5 : Math.sin(time * 3 + i) * 1;
+    ell(bx - 2, by - 1 - flap * 0.4, 4, 2.4 + Math.abs(flap) * 0.3, col, 1.2, -0.4);
+    if (cheer || Math.sin(time * 1.3 + i * 2) > 0.85) {                                    // little music notes
+      const ny = by - 14 - ((time * 20 + i * 7) % 14);
+      ctx.font = `bold 12px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.fillText("♪", bx + 8, ny);
+    }
+  }
+}
+function drawDock(px, py, x, y) {   // pond water with a short wooden jetty
+  drawWater(px, py, x, y);
+  ctx.beginPath(); ctx.rect(px + 8, py + 2, 32, 46); fillStroke("#b9824a", 2.5);
+  ctx.strokeStyle = "#8a5a32"; ctx.lineWidth = 1.5;
+  for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 9, py + 2 + i * 9.2); ctx.lineTo(px + 39, py + 2 + i * 9.2); ctx.stroke(); }
+  for (const lx of [8, 40]) { ctx.beginPath(); ctx.rect(px + lx - 3, py + 4, 6, 6); fillStroke("#6b4020", 1.5); }
+}
+function drawBrambles(px, py, x, y) {   // the old path south, overgrown until Daddy clears it
+  drawPath(px, py, x, y);
+  if (state.dragonFriend) return;
+  blob([[px + 10, py + 30, 14], [px + 26, py + 20, 16], [px + 40, py + 32, 13], [px + 22, py + 38, 12]], "#3f6a3a", 2.5);
+  ctx.strokeStyle = "#6b3a2a"; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) { const a = hash(x, y, i) * TAU, r = 10 + hash(i, x, y) * 8; ctx.beginPath(); ctx.moveTo(px + 24, py + 30); ctx.lineTo(px + 24 + Math.cos(a) * r, py + 30 + Math.sin(a) * r); ctx.stroke(); }
+  for (let i = 0; i < 4; i++) dot(px + 8 + hash(i, y, x) * 32, py + 16 + hash(y, i, x) * 24, 2.4, "#8a2a4a");   // blackberries
+}
+function drawPickShrooms(sc) {   // the mushrooms Shark can pick in Omi's clearing
+  if (!sc.shrooms) return;
+  for (const [x, y] of sc.shrooms) {
+    if (pickedShrooms.has(`${x},${y}`)) continue;
+    const cx = x * TILE + 24, cy = y * TILE + 28;
+    shadow(cx, cy + 10, 9, 3);
+    ctx.beginPath(); ctx.rect(cx - 3, cy - 2, 6, 11); fillStroke("#fff6e0", 1.6);
+    ctx.beginPath(); ctx.arc(cx, cy - 2, 9, Math.PI, 0); ctx.closePath(); fillStroke("#d8433a", 2);
+    dot(cx - 4, cy - 6, 1.6, "#fff"); dot(cx + 3, cy - 8, 1.4, "#fff"); dot(cx + 5, cy - 4, 1.1, "#fff");
+  }
+}
+function drawWerewolfPeek() {   // a little werewolf peeks out from the trees behind the gate, then ducks back
+  const p = state.peek; if (!p || p.t > 2.4 || state.scene !== "darkForest") return;
+  const show = p.t < 0.4 ? p.t / 0.4 : p.t > 1.9 ? Math.max(0, (2.4 - p.t) / 0.5) : 1;
+  const edge = 12 * TILE + 20, x = edge + 6 - show * 20, y = 2 * TILE + 22;   // slides out from behind the tree right of the path
+  ctx.save(); ctx.beginPath(); ctx.rect(edge - 60, y - 40, 60, 80); ctx.clip();
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 5, y - 8); ctx.lineTo(x + s * 13, y - 22); ctx.lineTo(x + s * 14, y - 4); ctx.closePath(); fillStroke("#6a6a78", 2); }
+  circ(x, y, 13, "#6a6a78", 2.2);
+  ell(x, y + 6, 6, 4.5, "#9a9aa8", 1.5); dot(x, y + 3.5, 1.8, PAL.ink);
+  const glow = 0.7 + 0.3 * Math.sin(time * 8);
+  for (const s of [-1, 1]) { dot(x + s * 5, y - 2, 3, `rgba(255,220,60,${glow})`); dot(x + s * 5, y - 2, 1.2, PAL.ink); }
+  ctx.beginPath(); ctx.moveTo(x - 3, y + 9); ctx.lineTo(x - 2, y + 11.5); ctx.lineTo(x - 1, y + 9); ctx.moveTo(x + 1, y + 9); ctx.lineTo(x + 2, y + 11.5); ctx.lineTo(x + 3, y + 9);
+  ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.restore();
+}
+function drawFishing() {   // the countdown: press while the lit-up number shows
+  const f = state.fishing; if (!f) return;
+  hit(0, 0, W, H, () => { f.tapped = true; });
+  const n = Math.max(0, 5 - Math.floor(f.t / FISH_STEP));
+  const x0 = W / 2 - 200, y0 = 40;
+  rr(x0, y0, 400, 132, 20); fillStroke(PAL.paper, 4);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.ink;
+  ctx.fillText(f.result ? (f.result.ok ? `Gefangen: ${f.result.fish}!` : "Der Fisch ist weggeschwommen!") : `Drück bei der leuchtenden ${f.lit}!`, W / 2, y0 + 24);
+  for (let k = 5; k >= 0; k--) {
+    const bx = x0 + 50 + (5 - k) * 60, by = y0 + 78, now = !f.result && k === n, lit = k === f.lit;
+    circ(bx, by, now ? 25 : 21, lit ? "#ffd84a" : now ? "#ffffff" : "#efe8da", now ? 3.5 : 2);
+    if (lit) dot(bx, by, 0, "#000");
+    ctx.font = `bold ${now ? 30 : 24}px ${UI_FONT}`; ctx.fillStyle = k > n && !f.result ? "#b8a890" : PAL.ink; ctx.fillText(String(k), bx, by + 1);
+  }
+  const px = player.x * TILE + 24, py = player.y * TILE;   // the line from the rod into the water
+  const bob = f.result ? 0 : Math.sin(time * (n === f.lit ? 18 : 3)) * (n === f.lit ? 4 : 1.5);
+  ctx.beginPath(); ctx.moveTo(px + 14, py - 18); ctx.quadraticCurveTo(px + 20, py - 24, px + 10, py - 38 + bob);
+  ctx.strokeStyle = "rgba(60,60,60,.8)"; ctx.lineWidth = 1.2; ctx.stroke();
+  circ(px + 10, py - 38 + bob, 3.5, "#e2433a", 1.2);
+}
+
 const TILE_ART = {
   q: drawGrass, t: drawChest, l: drawLooseCoins, u: drawTunnel, d: drawDiamondRock, i: (px, py, x, y) => drawRock(px, py, x, y, true),
   c: drawGrass, f: drawFence, e: drawWheat, s: drawScarecrow,
@@ -3018,6 +3417,7 @@ const TILE_ART = {
   L: drawCaveFloor, Q: drawGold, E: drawCaveExit,
   g: drawGrass, m: drawGrass, r: drawGrass, n: drawLogPile, o: drawStump, y: drawWorkbench,
   x: (px, py, x, y) => (tileAt(x - 1, y) === "P" ? drawPath : drawGrass)(px, py, x, y),
+  h: drawGrass, a: drawGrass, I: drawDock, z: drawBrambles,
 };
 
 function drawMap(sc) {
@@ -3050,6 +3450,11 @@ function drawShield(x, y, s) {   // round blue wooden shield with a gold rim and
   ctx.beginPath();                                                          // gold crest outline
   ctx.moveTo(-6, -6.5); ctx.lineTo(6, -6.5); ctx.lineTo(6, 0); ctx.quadraticCurveTo(6, 5.5, 0, 8.5); ctx.quadraticCurveTo(-6, 5.5, -6, 0); ctx.closePath();
   ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.3; ctx.stroke();
+  if (has("Neues Wappen")) {                                                // the new crest: red and white with a gold star
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-6, -6.5); ctx.lineTo(6, -6.5); ctx.lineTo(6, 0); ctx.quadraticCurveTo(6, 5.5, 0, 8.5); ctx.quadraticCurveTo(-6, 5.5, -6, 0); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = "#d8433a"; ctx.fillRect(-6, -7, 6, 16); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, -7, 6, 16); ctx.restore();
+    starPath(0, 0.5, 4.2, 1.8); fillStroke(PAL.gold, 0.9); ctx.restore(); return;
+  }
   ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 1);                   // little gold shark, swimming right
   ctx.beginPath();
   ctx.moveTo(6.5, 1); ctx.quadraticCurveTo(5, -2.4, 2.5, -2.3);
@@ -3062,6 +3467,8 @@ function drawShield(x, y, s) {   // round blue wooden shield with a gold rim and
   ctx.restore();
 }
 
+const CAPES = ["Ritterumhang", "Rosa Umhang", "Königsmantel"];
+const worn = list => { for (let i = state.inventory.length - 1; i >= 0; i--) if (list.includes(state.inventory[i])) return state.inventory[i]; return null; };
 function drawKnight(cx, cy, dir, anim, moving) {
   // Modelled on Shark's picture: long brunette hair (no helmet), chain mail with silver
   // shoulder plates, brown belt, cream skirt, steel longsword and the round blue shark shield.
@@ -3084,13 +3491,20 @@ function drawKnight(cx, cy, dir, anim, moving) {
     circ(0, 6.5, 2.2, PAL.steel, 1.2);                                         // pommel
     ctx.restore();
   };
+  // Outfits: in each group she wears the one she bought last (see the Schneiderei and Hutmacherei).
+  const capeItem = worn(CAPES), bodyItem = worn(["Blaues Kleid", "Grüne Tunika"]), headItem = worn(["Blumenkranz", "Federhelm", "Krone"]);
   const cape = () => {
-    ctx.beginPath(); ctx.moveTo(cx - 11, by - 4); ctx.quadraticCurveTo(cx - 16, by + 8, cx - 15 - swing, by + 17);
-    ctx.lineTo(cx + 15 - swing, by + 17); ctx.quadraticCurveTo(cx + 16, by + 8, cx + 11, by - 4); ctx.closePath();
-    fillStroke("#2f5fa8", 2);
+    const royal = capeItem === "Königsmantel", long = royal ? 4 : 0;
+    ctx.beginPath(); ctx.moveTo(cx - 11, by - 4); ctx.quadraticCurveTo(cx - 16 - long, by + 8, cx - 15 - long - swing, by + 17 + long);
+    ctx.lineTo(cx + 15 + long - swing, by + 17 + long); ctx.quadraticCurveTo(cx + 16 + long, by + 8, cx + 11, by - 4); ctx.closePath();
+    fillStroke({ Ritterumhang: "#2f5fa8", "Rosa Umhang": "#ff8fbf", Königsmantel: "#b8323a" }[capeItem], 2);
+    if (royal) {                                            // white ermine trim with black spots
+      ctx.beginPath(); ctx.rect(cx - 15 - long - swing, by + 13 + long, 30 + long * 2, 4); fillStroke("#fff6f0", 1.4);
+      for (let i = 0; i < 5; i++) dot(cx - 13 - long - swing + i * 7, by + 15 + long, 0.9, PAL.ink);
+    }
   };
 
-  if (has("Ritterumhang") && dir !== "up") cape();
+  if (capeItem && dir !== "up") cape();
   if (dir === "up") { longsword(cx - 13, by + 6, -0.25); drawShield(cx + 12, by + 3, 0.9); }
   else if (side) longsword(cx - side * 10, by + 7, -side * 0.3);
 
@@ -3101,10 +3515,11 @@ function drawKnight(cx, cy, dir, anim, moving) {
   // legs: steel greaves
   ctx.beginPath(); ctx.rect(cx - 8, cy + 9 - Math.max(0, swing) * 3, 6.5, 10); fillStroke(PAL.steel, 2);
   ctx.beginPath(); ctx.rect(cx + 1.5, cy + 9 - Math.max(0, -swing) * 3, 6.5, 10); fillStroke(PAL.steel, 2);
-  // cream skirt peeking out under the mail
+  // cream skirt peeking out under the mail (a long blue skirt with the Blaues Kleid)
+  const dress = bodyItem === "Blaues Kleid", hem = dress ? 18 : 15;
   ctx.beginPath(); ctx.moveTo(cx - 11, by + 6);
-  for (let i = 0; i <= 4; i++) ctx.quadraticCurveTo(cx - 11 + i * 5.5 - 2.75, by + 15, cx - 11 + i * 5.5, by + 12.5);
-  ctx.lineTo(cx + 11, by + 6); ctx.closePath(); fillStroke("#f4ead8", 1.8);
+  for (let i = 0; i <= 4; i++) ctx.quadraticCurveTo(cx - 11 - (dress ? 2 : 0) + i * (dress ? 6.5 : 5.5) - 2.75, by + hem, cx - 11 - (dress ? 2 : 0) + i * (dress ? 6.5 : 5.5), by + hem - 2.5);
+  ctx.lineTo(cx + 11, by + 6); ctx.closePath(); fillStroke(dress ? "#4a7fd0" : "#f4ead8", 1.8);
   // chain mail body with a ring pattern
   rr(cx - 12, by - 6, 24, 15, 7); fillStroke(mail);
   ctx.save(); rr(cx - 11, by - 5, 22, 13, 6); ctx.clip();
@@ -3113,13 +3528,18 @@ function drawKnight(cx, cy, dir, anim, moving) {
     ctx.beginPath(); ctx.arc(cx - 11 + rx * 3.2 + (ry % 2) * 1.6, by - 4 + ry * 3, 1.3, 0, Math.PI); ctx.stroke();
   }
   ctx.restore();
+  if (bodyItem === "Grüne Tunika" && dir !== "up") {          // green tabard with a gold trim over the mail
+    ctx.beginPath(); ctx.rect(cx - 7, by - 5, 14, 17); fillStroke("#4fa36b", 1.6);
+    ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.2; ctx.strokeRect(cx - 5.5, by - 3.5, 11, 14);
+  }
+  if (dress && dir !== "up") { rr(cx - 9, by - 5, 18, 10, 5); fillStroke("#4a7fd0", 1.6); }   // the dress's bodice
   ctx.fillStyle = "#7a4a26"; ctx.fillRect(cx - 12, by + 4, 24, 3.2);          // brown leather belt
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1; ctx.strokeRect(cx - 12, by + 4, 24, 3.2);
   ctx.beginPath(); ctx.rect(cx - 2, by + 3.6, 4, 4); fillStroke(PAL.gold, 1);  // buckle
   // silver shoulder plates
   if (side) ell(cx + side * 2, by - 4, 7, 5, PAL.steelLight, 2);
   else { ell(cx - 11, by - 4, 6, 4.5, PAL.steelLight, 2); ell(cx + 11, by - 4, 6, 4.5, PAL.steelLight, 2); }
-  if (has("Ritterumhang") && dir === "up") cape();
+  if (capeItem && dir === "up") cape();
 
   // head
   if (dir === "up") {
@@ -3155,6 +3575,19 @@ function drawKnight(cx, cy, dir, anim, moving) {
   if (has("Haarband")) {   // blue ribbon bow in her hair
     const rx = cx + (side ? -side * 5 : 6), ry = hy - 9;
     ell(rx - 3.5, ry, 3.5, 2.6, "#4a9fe8", 1.4, -0.4); ell(rx + 3.5, ry, 3.5, 2.6, "#4a9fe8", 1.4, 0.4); circ(rx, ry, 1.8, "#4a9fe8", 1.2);
+  }
+  if (headItem === "Blumenkranz") {   // a ring of little flowers
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i * 0.15), fx = cx + Math.cos(a) * 11, fy = hy - 2 + Math.sin(a) * 9;
+      dot(fx, fy, 2.8, ["#ff8fbf", "#ffd84a", "#ffffff", "#b98ae8"][i % 4]); dot(fx, fy, 1, "#e8a020"); }
+  } else if (headItem === "Federhelm") {   // a steel cap with a red plume
+    ctx.beginPath(); ctx.arc(cx + side * 2, hy - 3, 11.5, Math.PI, 0); ctx.closePath(); fillStroke(PAL.steelLight, 2);
+    ctx.beginPath(); ctx.rect(cx + side * 2 - 12, hy - 4, 24, 3.5); fillStroke(PAL.steel, 1.5);
+    ctx.beginPath(); ctx.moveTo(cx + side * 2, hy - 14); ctx.quadraticCurveTo(cx + side * 2 - 6 - side * 4, hy - 26, cx + side * 2 - 14 - side * 2, hy - 18);
+    ctx.quadraticCurveTo(cx + side * 2 - 6, hy - 18, cx + side * 2, hy - 13); ctx.closePath(); fillStroke("#d8433a", 1.5);
+  } else if (headItem === "Krone") {   // a golden crown with gems
+    ctx.beginPath(); ctx.moveTo(cx - 8, hy - 8); ctx.lineTo(cx - 8, hy - 17); ctx.lineTo(cx - 4, hy - 12); ctx.lineTo(cx, hy - 19); ctx.lineTo(cx + 4, hy - 12);
+    ctx.lineTo(cx + 8, hy - 17); ctx.lineTo(cx + 8, hy - 8); ctx.closePath(); fillStroke(PAL.gold, 1.6);
+    dot(cx, hy - 11, 1.8, "#e2433a"); dot(cx - 5, hy - 10, 1.3, "#4a9fe8"); dot(cx + 5, hy - 10, 1.3, "#4fa36b");
   }
   if (has("Lebkuchenherz") && dir === "down") {   // gingerbread heart worn on a ribbon
     heartPath(cx, by - 4, 9); fillStroke("#a8642c", 1.5);
@@ -3225,7 +3658,7 @@ const LOOKS = {
   sweets: { robe: "#ff9ecb", apron: "#ffffff", hat(cx, hy) {   // blonde hair with a big pink bow
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8c46a", 1.5);
     ell(cx - 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, -0.3); ell(cx + 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, 0.3); circ(cx, hy - 13, 2.2, "#ff6fa3", 1.2); } },
-  carpenter: { robe: "#7a9a5a", apron: "#b9824a", hat(cx, hy) {   // Opie: curly brown hair, a pencil behind the ear
+  carpenter: { robe: "#7a9a5a", apron: "#b9824a", hat(cx, hy) {   // Opi: curly brown hair, a pencil behind the ear
     for (const [dx, dy] of [[-8, -6], [-3, -10], [3, -10], [8, -6], [-10, 0], [10, 0]]) circ(cx + dx, hy + dy, 4.2, "#7a4a2a", 1.3);
     ctx.save(); ctx.translate(cx + 11, hy - 3); ctx.rotate(0.9); ctx.beginPath(); ctx.rect(-1.5, -7, 3, 14); fillStroke("#ffd84a", 1); ctx.restore(); },
     hold(cx, by) {   // the drawknife, pulled along the log with both hands
@@ -3243,11 +3676,54 @@ const LOOKS = {
     hat(cx, hy) {   // green woolly hat with a bobble
       ctx.beginPath(); ctx.arc(cx, hy - 2, 12, Math.PI, 0); ctx.closePath(); fillStroke("#3f7a4a", 2);
       ctx.beginPath(); ctx.rect(cx - 12.5, hy - 4, 25, 5); fillStroke("#2f5f3a", 1.8); circ(cx, hy - 15, 4, "#fff6e0", 1.5); } },
+  tailor: { robe: "#8a4fa8", apron: "#f6e6f0", hat(cx, hy) {   // Gerti: red hair in a bun, a tape measure round her neck
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#c8553d", 1.5);
+    circ(cx + 7, hy - 11, 4.5, "#c8553d", 1.5); },
+    hold(cx, by) { ctx.beginPath(); ctx.moveTo(cx - 9, by - 4); ctx.quadraticCurveTo(cx, by + 6, cx + 9, by - 4); ctx.strokeStyle = "#ffd84a"; ctx.lineWidth = 2.5; ctx.stroke(); } },
+  hatter: { robe: "#3a6a8a", hat(cx, hy) {   // Ferdl: a tall green hat with a feather
+    ctx.beginPath(); ctx.rect(cx - 8, hy - 24, 16, 16); fillStroke("#3f7a4a", 2); ell(cx, hy - 8, 15, 3.5, "#3f7a4a", 2);
+    ctx.fillStyle = "#e0b84a"; ctx.fillRect(cx - 8, hy - 12, 16, 3);
+    ell(cx + 10, hy - 22, 2.5, 9, "#ff8fbf", 1.4, 0.5); } },
+  fisher: { robe: "#f2c43a", beard: "#c9c2b8", hat(cx, hy) {   // Poldi: yellow oilskins and a sou'wester
+    ctx.beginPath(); ctx.arc(cx, hy - 2, 12.5, Math.PI, 0); ctx.closePath(); fillStroke("#f2c43a", 2);
+    ctx.beginPath(); ctx.ellipse(cx, hy - 2, 17, 4, 0, 0, Math.PI); ctx.closePath(); fillStroke("#e0b02a", 2); } },
+  priest: { robe: "#2e2e3a", hat(cx, hy) {   // Pfarrer Josef: grey hair, a white collar and a little cross
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke("#c9c9d2", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.6, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); },
+    hold(cx, by) { ctx.beginPath(); ctx.rect(cx - 4, by - 6, 8, 3); fillStroke("#ffffff", 1.2);
+      ctx.beginPath(); ctx.rect(cx - 1, by + 1, 2, 8); fillStroke(PAL.gold, 0.8); ctx.beginPath(); ctx.rect(cx - 3, by + 3, 6, 2); fillStroke(PAL.gold, 0.8); } },
+  omi: { robe: "#7a5a8a", apron: "#e8d8b8", hat(cx, hy) {   // Omi: white bun, a red headscarf and a walking stick
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#f2f2f2", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy - 2, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.closePath(); fillStroke("#c8413a", 1.8);
+    for (const dx of [-5, 0, 5]) dot(cx + dx, hy - 9 - (dx ? 0 : 2), 1.2, "#fff6e0");
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.4, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.3; ctx.stroke(); },
+    hold(cx, by) { ctx.beginPath(); ctx.moveTo(cx + 15, by - 6); ctx.lineTo(cx + 13, by + 20); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = PAL.wood; ctx.lineWidth = 2.2; ctx.stroke(); ell(cx + 14, by + 4, 3.5, 3, PAL.skin, 1.3); } },
+  boy:  { small: true, robe: "#5a8ad0", hat(cx, hy) {   // Hänsel: blond tousled hair, a cheeky grin
+    for (const [dx, dy] of [[-7, -5], [-2, -9], [4, -9], [8, -5]]) circ(cx + dx, hy + dy, 4.5, "#e8c45a", 1.3);
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 3, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
+  girl: { small: true, robe: "#e0608a", apron: "#fff6e0", hat(cx, hy) {   // Gretel: two blond braids with red ribbons
+    for (const s of [-1, 1]) { for (let i = 0; i < 2; i++) circ(cx + s * 11, hy + 4 + i * 5, 3, "#e8c45a", 1.3); circ(cx + s * 11, hy + 14, 2, "#c8413a", 1); }
+    ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8c45a", 1.5);
+    ctx.beginPath(); ctx.arc(cx, hy + 4.5, 2.8, 0.2, Math.PI - 0.2); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.4; ctx.stroke(); } },
   wizard: { robe: "#8a5cc7", hat(cx, hy) { ctx.beginPath(); ctx.moveTo(cx - 14, hy - 6); ctx.lineTo(cx + 4, hy - 34); ctx.lineTo(cx + 14, hy - 6); ctx.closePath(); fillStroke("#6a3fa8", 2); starPath(cx + 1, hy - 17, 4.5, 2); fillStroke(PAL.gold, 1); } },
 };
 
+LOOKS.gardener = { ...LOOKS.dad, hold(cx, by) {   // Daddy in the garden with a green watering can
+  const tip = Math.sin(time * 2) * 0.15;
+  ctx.save(); ctx.translate(cx + 14, by + 8); ctx.rotate(0.2 + tip);
+  rr(-6, -6, 12, 11, 3); fillStroke("#4fa36b", 1.6);
+  ctx.beginPath(); ctx.moveTo(5, -3); ctx.lineTo(13, -9); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "#4fa36b"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+  for (let i = 0; i < 3; i++) { const p = (time * 1.5 + i / 3) % 1; dot(cx + 28 + p * 4, by + 1 + p * 16, 1.6, `rgba(120,190,250,${1 - p})`); }
+  ell(cx + 9, by + 8, 3.5, 3, PAL.skin, 1.3);
+} };
 function drawPerson(cx, cy, look, dir) {
-  const L = LOOKS[look];
+  const L = typeof look === "string" ? LOOKS[look] : look;
+  if (L.small) {   // children are drawn a little smaller
+    ctx.save(); ctx.translate(cx, cy + 20); ctx.scale(0.8, 0.8); ctx.translate(-cx, -(cy + 20));
+    drawPerson(cx, cy, { ...L, small: false }, dir); ctx.restore(); return;
+  }
   const bob = Math.sin(time * 2 + cx) * 1.2;
   const hy = cy - 12 + bob;
   shadow(cx, cy + 20, 14, 5);
@@ -3668,7 +4144,7 @@ function drawVisual(p, cx, cy) {
     // carrots in a row above, baskets below; the hint deals out all but the last round
     const n = v.baskets * v.each, gap = Math.min(30, 500 / n), bx = i => cx + (i - (v.baskets - 1) / 2) * 170;
     for (let i = 0; i < v.baskets; i++) {
-      if (v.wood) {                                // Opie's boards, with wood grain
+      if (v.wood) {                                // Opi's boards, with wood grain
         rr(bx(i) - 60, cy + 10, 120, 52, 6); fillStroke("#e8c48a", 3);
         ctx.strokeStyle = "#c8945a"; ctx.lineWidth = 1.5;
         for (const dy of [22, 36, 50]) { ctx.beginPath(); ctx.moveTo(bx(i) - 54, cy + dy); ctx.quadraticCurveTo(bx(i), cy + dy + 4, bx(i) + 54, cy + dy); ctx.stroke(); }
@@ -3875,6 +4351,39 @@ function drawItemIcon(name, x, y, s = 1) {
       ctx.save(); ctx.rotate(0.6);
       ctx.beginPath(); ctx.rect(-2.2, -4, 4.4, 17); fillStroke(PAL.wood, 1.6);
       rr(-9, -11, 18, 8, 2); fillStroke(PAL.steel, 1.8); ctx.restore(); break;
+    case "Angel":
+      ctx.beginPath(); ctx.moveTo(-10, 10); ctx.lineTo(8, -10); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.5; ctx.stroke(); ctx.strokeStyle = PAL.wood; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, -10); ctx.lineTo(10, 4); ctx.strokeStyle = "#555"; ctx.lineWidth = 1; ctx.stroke(); circ(10, 6, 2.5, "#e2433a", 1); break;
+    case "Fisch":
+      ell(-1, 0, 9, 5, "#7aaac8", 1.6); ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(12, -5); ctx.lineTo(12, 5); ctx.closePath(); fillStroke("#7aaac8", 1.4);
+      dot(-5, -1, 1.2, PAL.ink); break;
+    case "Blaues Kleid": case "Grüne Tunika": {
+      const c = name === "Blaues Kleid" ? "#4a7fd0" : "#4fa36b";
+      ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(5, -10); ctx.lineTo(name === "Blaues Kleid" ? 11 : 7, 11); ctx.lineTo(name === "Blaues Kleid" ? -11 : -7, 11); ctx.closePath(); fillStroke(c, 1.8);
+      ctx.fillStyle = PAL.gold; ctx.fillRect(-6, -2, 12, 2); break; }
+    case "Rosa Umhang": case "Königsmantel":
+      ctx.beginPath(); ctx.moveTo(-6, -10); ctx.quadraticCurveTo(-11, 2, -11, 11); ctx.lineTo(11, 11); ctx.quadraticCurveTo(11, 2, 6, -10); ctx.closePath();
+      fillStroke(name === "Rosa Umhang" ? "#ff8fbf" : "#b8323a", 1.8);
+      if (name === "Königsmantel") { ctx.beginPath(); ctx.rect(-11, 7, 22, 4); fillStroke("#fff6f0", 1.2); }
+      circ(0, -9, 3, PAL.gold, 1.4); break;
+    case "Blumenkranz":
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; dot(Math.cos(a) * 8, Math.sin(a) * 6, 3.2, ["#ff8fbf", "#ffd84a", "#ffffff", "#b98ae8"][i % 4]); } break;
+    case "Federhelm":
+      ctx.beginPath(); ctx.arc(0, 4, 10, Math.PI, 0); ctx.closePath(); fillStroke(PAL.steelLight, 1.8);
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(-6, -16, -12, -9); ctx.quadraticCurveTo(-5, -10, 0, -5); ctx.closePath(); fillStroke("#d8433a", 1.3); break;
+    case "Neues Wappen":
+      ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(8, -9); ctx.lineTo(8, 0); ctx.quadraticCurveTo(8, 7, 0, 11); ctx.quadraticCurveTo(-8, 7, -8, 0); ctx.closePath(); fillStroke("#ffffff", 1.6);
+      ctx.save(); ctx.clip(); ctx.fillStyle = "#d8433a"; ctx.fillRect(-9, -10, 9, 22); ctx.restore();
+      starPath(0, 0, 4.5, 2); fillStroke(PAL.gold, 1); break;
+    case "Krone":
+      ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(-10, -6); ctx.lineTo(-5, 0); ctx.lineTo(0, -9); ctx.lineTo(5, 0); ctx.lineTo(10, -6); ctx.lineTo(10, 6); ctx.closePath(); fillStroke(PAL.gold, 1.8);
+      dot(0, 2, 2, "#e2433a"); break;
+    case "Mutzaubertrank":
+      ctx.beginPath(); ctx.moveTo(-3, -10); ctx.lineTo(3, -10); ctx.lineTo(3, -4); ctx.quadraticCurveTo(10, 0, 8, 7); ctx.quadraticCurveTo(0, 12, -8, 7); ctx.quadraticCurveTo(-10, 0, -3, -4); ctx.closePath();
+      fillStroke("#b98ae8", 1.6); rr(-4, -13, 8, 4, 1.5); fillStroke(PAL.wood, 1.2); dot(-3, 2, 1.6, "#fff"); heartPath(2, 4, 4); fillStroke("#ff6fa3", 0.8); break;
+    case "Leicht": case "Mittel": case "Schwer": {
+      const n = { Leicht: 1, Mittel: 2, Schwer: 3 }[name];
+      for (let i = 0; i < n; i++) { starPath((i - (n - 1) / 2) * 9, 0, 5, 2.2); fillStroke(PAL.gold, 1.2); } break; }
     case "Honig":
       rr(-8, -5, 16, 15, 4); fillStroke("#f2b632", 1.8); ctx.beginPath(); ctx.rect(-9, -8, 18, 4); fillStroke("#c98a1a", 1.4);
       ell(3, 3, 3, 4, "#ffd84a", 1); break;
@@ -3913,12 +4422,17 @@ function drawWallet() {   // Taler counter and bought items, under the controls 
   ctx.save(); ctx.globalAlpha = 0.92;
   ctx.font = `bold 16px ${UI_FONT}`;
   const t = `${state.taler} Taler`, tw = ctx.measureText(t).width;
-  const iw = state.inventory.length * 26;
-  rr(10, 44, tw + 50 + (iw ? iw + 8 : 0), 30, 15); fillStroke(PAL.paper, 2);
+  const items = state.inventory.concat(state.fish.length ? ["Fisch"] : []), perRow = 20, rows = Math.ceil(items.length / perRow) || 1;
+  const iw = Math.min(items.length, perRow) * 26 + (state.fish.length ? 18 : 0);
+  rr(10, 44, tw + 50 + (iw ? iw + 8 : 0), 30 + (rows - 1) * 26, 15); fillStroke(PAL.paper, 2);
   ctx.globalAlpha = 1;
   drawTaler(27, 59, 9);
   ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, 42, 60);
-  state.inventory.forEach((name, i) => drawItemIcon(name, 42 + tw + 20 + i * 26, 59, 0.85));
+  items.forEach((name, i) => {
+    const x = 42 + tw + 20 + (i % perRow) * 26, y = 59 + Math.floor(i / perRow) * 26;
+    drawItemIcon(name, x, y, 0.85);
+    if (name === "Fisch") { ctx.font = `bold 13px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "left"; ctx.fillText(`×${state.fish.length}`, x + 11, y + 2); }
+  });
   ctx.restore();
 }
 
@@ -3944,9 +4458,9 @@ function drawShopPanel() {
   const tw = ctx.measureText(s.title).width + 36;
   rr(cx - tw / 2, y0 - 16, tw, 40, 14); fillStroke(s.roof, 3);
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.title, cx, y0 + 4);
-  ctx.font = `20px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText("Was möchtest du kaufen?", cx, y0 + 50);
+  ctx.font = `20px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.fillText(s.well ? "Welche Rechnung? Jede richtige Antwort bringt Taler!" : "Was möchtest du kaufen?", cx, y0 + 50);
   s.items.forEach(([name, price], i) => {
-    const y = y0 + 80 + i * gap, sel = i === sh.sel, owned = has(name);
+    const y = y0 + 80 + i * gap, sel = i === sh.sel, owned = !s.well && has(name);
     rr(x0 + 30, y, w - 60, rowH, 14); fillStroke(sel ? "#ffe9a8" : price === null ? "#efe8da" : "#ffffff", sel ? 3.5 : 2);
     hit(x0 + 30, y, w - 60, rowH, () => { sh.sel = i; sh.msg = null; press("enter"); });
     if (sel && Math.sin(time * 6) > -0.4) {
@@ -3957,7 +4471,7 @@ function drawShopPanel() {
     ctx.textAlign = "right";
     if (price === null) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = "#a08a72"; ctx.fillText("ausverkauft", x0 + w - 50, y + 32); }
     else if (owned) { ctx.font = `bold 20px ${UI_FONT}`; ctx.fillStyle = PAL.good; ctx.fillText("gekauft ✓", x0 + w - 50, y + 32); }
-    else { ctx.font = `bold 22px ${UI_FONT}`; ctx.fillText(`${price} Taler`, x0 + w - 50, y + 32); drawTaler(x0 + w - 50 - ctx.measureText(`${price} Taler`).width - 16, y + 31, 9); }
+    else { const label = s.well ? `+${price} Taler` : `${price} Taler`; ctx.font = `bold 22px ${UI_FONT}`; ctx.fillText(label, x0 + w - 50, y + 32); drawTaler(x0 + w - 50 - ctx.measureText(label).width - 16, y + 31, 9); }
   });
   ctx.textAlign = "center";
   ctx.font = `bold 24px ${UI_FONT}`; ctx.fillStyle = PAL.ink;
@@ -3966,7 +4480,7 @@ function drawShopPanel() {
   drawTaler(cx + 16 - hw / 2 - 20, y0 + 330 + dy, 12);
   if (sh.msg) { ctx.font = `bold 18px ${UI_FONT}`; ctx.fillStyle = PAL.warn; ctx.fillText(sh.msg, cx, y0 + 372 + dy); }
   ctx.font = `15px ${UI_FONT}`; ctx.fillStyle = "#8a7560";
-  ctx.fillText("Antippen zum Kaufen   ·   oder ↑ ↓ und Enter, Esc = gehen", cx, y0 + h - 22);
+  ctx.fillText(s.well ? "Antippen zum Wählen   ·   oder ↑ ↓ und Enter, Esc = gehen" : "Antippen zum Kaufen   ·   oder ↑ ↓ und Enter, Esc = gehen", cx, y0 + h - 22);
   drawClose(x0 + w - 8, y0 + 8);
 }
 
@@ -4228,7 +4742,8 @@ function heroSpot() {   // where Shark is drawn, in tiles
 }
 function drawHero({ x, y, lift, sink }) {
   const cx = x * TILE + 24, cy = y * TILE + 24, dir = state.crossing ? state.crossing.dir : player.dir;
-  if (sink === null) return drawKnight(cx, cy - lift - (state.crossing ? 6 : 0), dir, player.anim, player.moving);
+  const wob = state.wobble && state.wobble.t < 0.5 ? Math.sin(state.wobble.t * 40) * 3 * (1 - state.wobble.t * 2) : 0;
+  if (sink === null) return drawKnight(cx + wob, cy - lift - (state.crossing ? 6 : 0), dir, player.anim, player.moving);
   const line = cy + 12;                              // going under: only what is above the water shows
   ctx.save(); ctx.beginPath(); ctx.rect(cx - 60, cy - 90, 120, line - cy + 90); ctx.clip();
   drawKnight(cx, cy + Math.min(1, sink * 1.6) * 62, "down", 0, false); ctx.restore();
@@ -4237,12 +4752,14 @@ function drawHero({ x, y, lift, sink }) {
   ctx.globalAlpha = 1;
 }
 
+const cheerHop = (sc, n) => sc.cheers && state.cheer && state.cheer.t < 2.5 ? Math.abs(Math.sin(state.cheer.t * 9 + n.x)) * (n.look === "squirrel" ? 14 : 8) : 0;
+const lungeX = n => n.lunge === undefined ? 0 : Math.sin(n.lunge / 0.35 * Math.PI) * 10 * (n.face || 1);
 function drawWorld(sc, withPlayer) {
   drawMap(sc);
   if (sc.crossing) drawStones(sc.crossing);
   if (sc.sword) drawGladeGround(sc);
   if (withPlayer) drawWalkMark();
-  const drawables = (sc.npcs || []).map(n => {
+  const drawables = liveNpcs(sc).map(n => {
     const t = n.t === undefined ? 1 : n.t;     // wandering animals glide between tiles
     const nx = n.fx === undefined ? n.x : n.fx + (n.x - n.fx) * t;
     const ny = n.fy === undefined ? n.y : n.fy + (n.y - n.fy) * t;
@@ -4250,16 +4767,17 @@ function drawWorld(sc, withPlayer) {
     return { y: ny + (n.h || 1) - 1, draw: () =>
       n.look === "dragon" ? drawDragon((n.x + 1) * TILE, (n.y + 1) * TILE)
       : n.look === "fox"  ? drawFox(nx * TILE + 24, ny * TILE + 24, n.dir || "left")
-      : n.animal          ? (ANIMAL_ART[n.look](nx * TILE + 24, ny * TILE + 24, n.face || 1), n.thief && drawItemIcon(n.thief, nx * TILE + 38, ny * TILE + 30, 0.85))
+      : n.animal          ? (ANIMAL_ART[n.look](nx * TILE + 24 + lungeX(n), ny * TILE + 24 - cheerHop(sc, n), n.face || 1), n.thief && drawItemIcon(n.thief, nx * TILE + 38, ny * TILE + 30, 0.85))
                           : drawPerson(nx * TILE + 24, ny * TILE + 24, n.look, n.dir || "down") };
   });
   if (withPlayer) { const spot = heroSpot(); drawables.push({ y: spot.y, draw: () => drawHero(spot) }); }
   if (sc.chase) drawables.push(...chaseDrawables());
   if (sc.sword) drawables.push({ y: sc.sword[1], draw: () => drawSwordStone(sc) });
   if (withPlayer) drawWorldCoins(sc);
+  drawPickShrooms(sc);
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
   if (sc.dark) drawDarkOverlay(); else if (sc.dim) { drawDimOverlay(); drawFireflies(); } else if (sc.glade) drawSunbeams(sc); else if (sc.forest) drawFireflies();
-  if (withPlayer) drawEagle();
+  if (withPlayer) { drawWerewolfPeek(); drawEagle(); }
   if (withPlayer && has("Laterne") && (sc.forest || sc.cave)) {   // warm lantern glow
     const px = (player.fromX + (player.x - player.fromX) * player.t) * TILE + 24;
     const py = (player.fromY + (player.y - player.fromY) * player.t) * TILE + 24;
@@ -4322,7 +4840,7 @@ function drawWalkMark() {   // a ring where she is heading
 function render() {
   hits = [];
   if (state.scene === "title") { drawWorld(SCENES.village, false); state.menu ? drawMenu() : drawTitle(); drawMusicButton(W - 22, 22); }
-  else { hit(0, 0, W, H, (x, y) => worldTap(x, y)); drawWorld(scene(), true); drawHUD(); drawCrossingPanel(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
+  else { hit(0, 0, W, H, (x, y) => worldTap(x, y)); drawWorld(scene(), true); drawHUD(); drawFishing(); drawCrossingPanel(); drawDialog(); drawShopPanel(); drawPuzzle(); drawCelebration(); }
   drawParticles();
   if (fade.alpha > 0) { ctx.fillStyle = `rgba(43,29,20,${fade.alpha})`; ctx.fillRect(0, 0, W, H); }
 }
