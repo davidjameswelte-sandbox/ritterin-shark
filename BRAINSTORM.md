@@ -20,6 +20,16 @@ Diamantentunnel, and the locked iron gate to the Finsterwald.
 3. **The Finsterwald gate.** The diamond key opens the scary iron gate. Behind it the screens
    get colder and snowier as she climbs into the mountains.
 4. **She goes alone.** Shark sets off bravely on her own.
+   - **The werewolves.** On the path through the Finsterwald, after the gate, on the way up to the
+     Frost Giant's mountain, there are **werewolves** in the forest. The player (the owner's
+     daughter) is afraid of werewolves in real life, so this part is about Shark overcoming her
+     fear to get through. The owner sees it as a good challenge for her.
+   - Ideas to shape it (not decided): keep the werewolves spooky but not gory or too frightening;
+     let Shark say out loud that she is scared and choose to keep going; give her a way to be
+     brave (for example answering questions to light her lantern, or standing her ground so the
+     werewolves back off); and show the reward of courage afterwards.
+   - *Still open:* exactly how she gets past them, whether they turn out to be less scary than
+     they looked, and how many screens this part takes.
 5. **The Frost Giant.** He has frozen the land (for example the river) because he is lonely and
    cold up in the mountains and nobody ever visits him. He is not evil.
 6. **The fight: three rounds of maths, each harder than the last.** She starts alone, and the
