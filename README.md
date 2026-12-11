@@ -37,6 +37,21 @@ The world:
    grows vegetables and shares carrots equally between baskets. They give cheese and carrots
    rather than Taler. On Franz's farm, Minka the cat chases
    Pip the mouse and never catches him (`CHASE_ROUTE`).
+   West of Heidi's farm lies **Die Wegkreuzung**, a crossroads with three more roads:
+   - South: **Die Honiglichtung**. **Oso** the bear sits under an old tree with a beehive. The bees
+     only give honey to good counters, so Shark solves three honey stories from the 2, 5 and 10
+     times tables (counting in steps as the hint). Oso shares a pot of **Honig** with her.
+   - North: **Die Tischlerei**. **Tischler Opie** shaves bark off a log and gives her three wood tasks
+     under 20 (adding planks, logs left over, sharing nails between boards). Then he tells her that
+     Holzfäller Jack's wood delivery is late and sends her north.
+   - Further north: **Der Holzfällerwald**. A squirrel and a magpie stole **Jack**'s saw, axe and adze
+     (Säge, Axt, Dechsel). Five forest screens surround his (Moosgrund, Farnhang, Hohe Tannen,
+     Pilzwinkel, Bachgraben). Each new game hides the three tools in three of them, at random
+     spots (`makeToolHide`), and Jack says which way each thief went. Each thief gives its tool back
+     for one addition with an answer from 30 to 60 (hint: tens first, then ones). With all three back,
+     Jack finishes Opie's wood and gives Shark his old spare axe.
+   - West: **Die Dämmerlichtung**, a gloomy clearing. A fallen tree blocks the path until Shark chops
+     it with Jack's axe. The road behind it leads nowhere yet (a hook for a future adventure).
 7. **Die Schwertlichtung** – a sunlit clearing north of the Felsensteig, with a sword stuck in a
    stone. Five multiplications (3 · 3 to 9 · 9) each light a red diamond in the grass. When all
    five glow, the **Sonnenschwert** comes free and Shark carries it from then on. Lit diamonds
@@ -45,7 +60,8 @@ The world:
 Now and then a golden eagle glides over the land, and smoke curls out of Funki's nose.
 
 The math practises ten-bridging, place value, part-whole thinking and equal sharing with
-numbers under 20. The sword is the one harder challenge: its hints split a multiplication into
+numbers under 20. Oso's 2, 5 and 10 times tables and the thieves' sums up to 60 are the step up,
+and the sword stays the hardest challenge: its hints split a multiplication into
 easier ones (7 · 8 = 5 · 8 + 2 · 8).
 
 ## Play
@@ -75,11 +91,12 @@ shows the name, area, coins found and how much of the game is done. To delete a 
 to reach the bin, then confirm.
 
 The game saves itself when Shark enters an area, finds a coin, opens the gate, solves a riddle,
-crosses the river, helps a farmer, lights a diamond or buys something. Loading puts her back where she came into that area. To switch games,
+crosses the river, helps a farmer, lights a diamond, answers one of Oso's or Opie's tasks, gets a
+tool back, chops the fallen tree or buys something. Where Jack's tools are hidden is saved too. Loading puts her back where she came into that area. To switch games,
 reload the page.
 
 The percentage counts every coin, area and riddle (the gate's sum, the dragon's three, the river,
-the two farms and the sword) as one point each. New coins and areas in `SCENES` count automatically; for a
+the two farms, the sword, Oso, Opie, Jack and the fallen tree) as one point each. New coins and areas in `SCENES` count automatically; for a
 new one-off task, add its id to `QUESTS`.
 
 Saves live in the browser's `localStorage`, so they stay on that computer and in that browser,

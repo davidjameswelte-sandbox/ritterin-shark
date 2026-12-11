@@ -256,8 +256,10 @@ const music = (() => {
            t treasure chest  l cave floor with loose coins  u tunnel behind the dragon (open once they are friends)
            d rock with diamonds  i boarded-up tunnel end (2 wide, needs a hammer)
            q stone with the sword in it (the scene's `sword` says where)
+           g old tree with the beehive (2x2)  m Opie's carpenter's workshop (2x2)  r Jack's hut (2x2)
+           n log pile  o tree stump  y workbench with a log  x fallen trunk (1 wide, 3 tall; chopped with Jack's axe)
    ===================================================================== */
-const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s", "t", "d", "i", "q"]);
+const SOLID = new Set(["T", "R", "W", "S", "H", "Q", "Y", "b", "Z", "K", "V", "M", "N", "A", "w", "v", "U", "X", "J", "k", "j", "c", "f", "s", "t", "d", "i", "q", "g", "m", "r", "n", "o", "y", "x"]);
 const hero = () => CONFIG.heroName;
 
 /* ---- Shops in Gföhl's market square. Prices are in Taler and all under 10.
@@ -561,7 +563,7 @@ const SCENES = {
       "TGHHGGvvvvvGeeeT",
       "TGHHGGvvvvvGGGGT",
       "TGPGGGGGGGGGGFGT",
-      "TGPPPPPPPPPPPPPP",
+      "PPPPPPPPPPPPPPPP",
       "TGGGGGGGGGGGGGGT",
       "TvvvvvGsGvvvvvGT",
       "TvvvvvGGGvvvvvGT",
@@ -578,7 +580,262 @@ const SCENES = {
       animal("hare", 11, 10),
     ],
     coins: [[1, 1], [13, 10]],
-    warps: [ { x: 15, y: 5, to: "farmCows", tx: 1, ty: 5, dir: "right" } ],
+    warps: [
+      { x: 15, y: 5, to: "farmCows", tx: 1, ty: 5, dir: "right" },
+      { x: 0, y: 5, to: "crossroads", tx: 14, ty: 5, dir: "left" },
+    ],
+  },
+  // West of Heidi's farm: four roads. North to Opie's Tischlerei, west to the gloomy
+  // Dämmerlichtung, south to Oso's Honiglichtung.
+  crossroads: {
+    title: "Die Wegkreuzung",
+    map: [
+      "TTTTTTTPTTTTTTTT",
+      "TGGFGGGPGGGGGFGT",
+      "TGGGGGGPGGGeeeeT",
+      "TGbGGGGPGGGeeeeT",
+      "TGGGGGZPGGGGGGGT",
+      "PPPPPPPPPPPPPPPP",
+      "TGGGGGGPGGGGGFGT",
+      "TGFGGGGPGGGGGGGT",
+      "TGGGOGGPGGGGbGGT",
+      "TGGGGGGPGGGGGGGT",
+      "TFGGGGGPGGGGGFGT",
+      "TTTTTTTPTTTTTTTT",
+    ],
+    npcs: [ animal("hedgehog", 3, 8), animal("squirrel", 12, 2) ],
+    signs: { "6,4": "Die Wegkreuzung.  Nach Norden: Tischlerei.  Nach Westen: Dämmerlichtung.  Nach Süden: Honiglichtung.  Nach Osten: Gemüsehof." },
+    coins: [],
+    warps: [
+      { x: 15, y: 5, to: "farmVeg", tx: 1, ty: 5, dir: "right" },
+      { x: 7, y: 0, to: "workshop", tx: 7, ty: 10, dir: "up" },
+      { x: 0, y: 5, to: "dusk", tx: 14, ty: 5, dir: "left" },
+      { x: 7, y: 11, to: "honey", tx: 7, ty: 1, dir: "down" },
+    ],
+  },
+  // Oso the bear sits under the old tree with the beehive (g, 2x2). See makeOsoPuzzle.
+  honey: {
+    title: "Die Honiglichtung",
+    map: [
+      "TTTTTTTPTTTTTTTT",
+      "TTGFGGGPGGGFGGTT",
+      "TGGGGGGPGGGGGFGT",
+      "TGFGGGGPGGGGGGGT",
+      "TGGGGGGPPPGGGGGT",
+      "TGGFGGggGPGGFGGT",
+      "TGGGGGggGPGGGGGT",
+      "TFGGGGGGGGGGGGFT",
+      "TGGGFGGGGGGFGGGT",
+      "TGFGGGGGGGFGGGGT",
+      "TTGGGFGGGGGGGFTT",
+      "TTTTTTTTTTTTTTTT",
+    ],
+    npcs: [
+      { x: 8, y: 6, name: "Bär Oso", look: "bear", animal: true, color: "#8a5a32", talk: () => osoTalk() },
+      animal("hare", 12, 8),
+    ],
+    coins: [],
+    warps: [ { x: 7, y: 0, to: "crossroads", tx: 7, ty: 10, dir: "up" } ],
+  },
+  // Gloomy clearing. The fallen trunk (x) lies across the path and needs Jack's spare axe.
+  // The road behind it leads nowhere yet (a hook for a future adventure).
+  dusk: {
+    title: "Die Dämmerlichtung", forest: true, dim: true, openRoads: true, trunk: [3, 5],
+    map: [
+      "YYYYYYYYYYYYYYYY",
+      "YYYYJYYOGGYYJYYY",
+      "YYGYYGGGGGGGGOYY",
+      "YGGYGGOGGJGGGGGY",
+      "YGGxGGGGGGGGGGGY",
+      "PPPxPPPPPPPPPPPP",
+      "YGGxGGGGOGGGJGGY",
+      "YGOYGGGGGGGGGGYY",
+      "YYGYGGJGGGGOGGYY",
+      "YYGYYGGGGGGGGYYY",
+      "YYYYYYGGOGYYYYYY",
+      "YYYYYYYYYYYYYYYY",
+    ],
+    npcs: [ animal("owl", 9, 2, false), animal("boar", 10, 8) ],
+    coins: [],
+    warps: [ { x: 15, y: 5, to: "crossroads", tx: 1, ty: 5, dir: "right" } ],
+  },
+  // Opie's carpenter's workshop (m, 2x2). He shaves bark off a log at his workbench (y).
+  workshop: {
+    title: "Die Tischlerei",
+    map: [
+      "TTTTTTTPTTTTTTTT",
+      "TnnGGGGPGGGGGnnT",
+      "TGGGmmGPGGGGGGGT",
+      "TGGGmmGPGGGGFGGT",
+      "TGnGGPPPGGGGGGGT",
+      "TGGGGGGPGGyGGoGT",
+      "TFGGGGGPGGGGGGGT",
+      "TGGnnGGPGGGGGFGT",
+      "TGGGGGGPGGGoGGGT",
+      "TGFGGGGPGGGGGGGT",
+      "TTGGGGGPGGGGFGTT",
+      "TTTTTTTPTTTTTTTT",
+    ],
+    npcs: [
+      { x: 9, y: 5, name: "Tischler Opie", look: "carpenter", color: "#a8642c", dir: "right", talk: () => opieTalk() },
+      animal("squirrel", 12, 2),
+    ],
+    coins: [],
+    warps: [
+      { x: 7, y: 11, to: "crossroads", tx: 7, ty: 1, dir: "down" },
+      { x: 7, y: 0, to: "jackWood", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  // Jack the lumberjack's forest, with his hut (r, 2x2), log piles (n) and stumps (o).
+  // Five forest screens lie around it; each game hides his three tools in three of them.
+  jackWood: {
+    title: "Der Holzfällerwald", forest: true,
+    map: [
+      "YYYYYYYPYYYYYYYY",
+      "YGGoGGGPGGGYYGYY",
+      "YGGGGGGPGGrrGGGY",
+      "YoGGnnGPGGrrGoGY",
+      "YGGGGGZPGGPGGGGY",
+      "PPPPPPPPPPPPPPPP",
+      "YGGGGGGPGGGGGnGY",
+      "YGoGGGGPGGoGGnGY",
+      "YGGGnnGPGGGGGGGY",
+      "YYGGGGGPGGGoGGYY",
+      "YYYGGGGPGGGGGYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    npcs: [ { x: 8, y: 6, name: "Holzfäller Jack", look: "lumberjack", color: "#b8432f", talk: () => jackTalk() } ],
+    signs: { "6,4": "Holzfällerwald.  Nach Süden: Tischlerei.  Ringsum: dichter Wald." },
+    coins: [],
+    warps: [
+      { x: 7, y: 11, to: "workshop", tx: 7, ty: 1, dir: "down" },
+      { x: 0, y: 5, to: "woodW", tx: 14, ty: 5, dir: "left" },
+      { x: 15, y: 5, to: "woodE", tx: 1, ty: 5, dir: "right" },
+      { x: 7, y: 0, to: "woodN", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  // The five forest screens of the tool hunt. `toolSpots` are where a thief may sit,
+  // `fromJack` is how Jack describes the way there.
+  woodW: {
+    title: "Der Moosgrund", forest: true, fromJack: "nach Westen",
+    map: [
+      "YYYYYYYPYYYYYYYY",
+      "YYGGGGGPGGOGGYYY",
+      "YGGOGGGPGGGGGGYY",
+      "YGbGGGGPGGGGbGGY",
+      "YGGGGGGPGGGGGGGY",
+      "YGGGGGGPPPPPPPPP",
+      "YGOGGGGGGGGGGGGY",
+      "YGGGGbGGGGGOGGGY",
+      "YGGGGGGGGGGGGGYY",
+      "YYGOGGGGGbGGGGYY",
+      "YYYGGGGGGGGGYYYY",
+      "YYYYYYYYYYYYYYYY",
+    ],
+    toolSpots: [[2, 8], [12, 2], [11, 9]],
+    npcs: [ animal("doe", 4, 3), animal("hedgehog", 9, 7) ],
+    coins: [],
+    warps: [
+      { x: 15, y: 5, to: "jackWood", tx: 1, ty: 5, dir: "right" },
+      { x: 7, y: 0, to: "woodNW", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  woodE: {
+    title: "Der Farnhang", forest: true, fromJack: "nach Osten",
+    map: [
+      "YYYYYYYPYYYYYYYY",
+      "YYYGGGGPGGGGGYYY",
+      "YYGGbGGPGGOGGGYY",
+      "YGGGGGGPGGGGGbGY",
+      "YGOGGGGPGGGGGGGY",
+      "PPPPPPPPGGGGOGGY",
+      "YGGGGGGGGGbGGGGY",
+      "YGbGGGGGGGGGGGGY",
+      "YGGGGOGGGGGGbGGY",
+      "YYGGGGGGGGGGGGYY",
+      "YYYYGGGGGOGGYYYY",
+      "YYYYYYYYYYYYYYYY",
+    ],
+    toolSpots: [[13, 7], [3, 9], [11, 2]],
+    npcs: [ animal("stag", 10, 8), animal("hare", 4, 7) ],
+    coins: [],
+    warps: [
+      { x: 0, y: 5, to: "jackWood", tx: 14, ty: 5, dir: "left" },
+      { x: 7, y: 0, to: "woodNE", tx: 7, ty: 10, dir: "up" },
+    ],
+  },
+  woodN: {
+    title: "Die Hohen Tannen", forest: true, fromJack: "nach Norden",
+    map: [
+      "YYYYYYYYYYYYYYYY",
+      "YYYYYGGGGGGYYYYY",
+      "YYYGGGYGGOGGGYYY",
+      "YYGGOGGGGGGYGGYY",
+      "YGGGGGGGGGGGGGGY",
+      "PPPPPPPPPPPPPPPP",
+      "YGGGYGGPGGGGGOGY",
+      "YGOGGGGPGGYGGGGY",
+      "YYGGGGGPGGGGGGYY",
+      "YYYGGbGPGGGbGYYY",
+      "YYYYGGGPGGGGYYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    toolSpots: [[8, 1], [3, 8], [12, 3]],
+    npcs: [ animal("owl", 4, 2, false), animal("boar", 10, 8) ],
+    coins: [],
+    warps: [
+      { x: 7, y: 11, to: "jackWood", tx: 7, ty: 1, dir: "down" },
+      { x: 0, y: 5, to: "woodNW", tx: 14, ty: 5, dir: "left" },
+      { x: 15, y: 5, to: "woodNE", tx: 1, ty: 5, dir: "right" },
+    ],
+  },
+  woodNW: {
+    title: "Der Pilzwinkel", forest: true, fromJack: "nach Nordwesten",
+    map: [
+      "YYYYYYYYYYYYYYYY",
+      "YYYGGOGGYYGGGYYY",
+      "YYGGGGGGGGGOGGYY",
+      "YGOGGbGGGGGGGGGY",
+      "YGGGGGGGOGGGbGGY",
+      "YGGOGGGPPPPPPPPP",
+      "YGGGGGGPGGGGGGGY",
+      "YbGGGOGPGGOGGGGY",
+      "YGGGGGGPGGGGGbGY",
+      "YYGOGGGPGGGGGGYY",
+      "YYYGGGGPGGGOGYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    toolSpots: [[3, 1], [2, 9], [12, 7]],
+    npcs: [ animal("fawn", 10, 3), animal("hedgehog", 4, 7) ],
+    coins: [],
+    warps: [
+      { x: 7, y: 11, to: "woodW", tx: 7, ty: 1, dir: "down" },
+      { x: 15, y: 5, to: "woodN", tx: 1, ty: 5, dir: "right" },
+    ],
+  },
+  woodNE: {
+    title: "Der Bachgraben", forest: true, fromJack: "nach Nordosten",
+    map: [
+      "YYYYYYYYYYYYYYYY",
+      "YYYGGGGGGGWWYYYY",
+      "YYGGOGGGGGWWGGYY",
+      "YGGGGGGGGGWWGOGY",
+      "YGbGGGGGGGWWGGGY",
+      "PPPPPPPPPPBBPGGY",
+      "YGGGGGGPGGWWGGGY",
+      "YGOGGGGPGGWWGbGY",
+      "YGGGGbGPGGWWGGGY",
+      "YYGGGGGPGGWWGGYY",
+      "YYYGGGGPGGGWWYYY",
+      "YYYYYYYPYYYYYYYY",
+    ],
+    toolSpots: [[13, 2], [14, 7], [3, 9]],
+    npcs: [ animal("salamander", 9, 8), animal("squirrel", 4, 3) ],
+    coins: [],
+    warps: [
+      { x: 7, y: 11, to: "woodE", tx: 7, ty: 1, dir: "down" },
+      { x: 0, y: 5, to: "woodN", tx: 14, ty: 5, dir: "left" },
+    ],
   },
   forestNW: {
     title: "Felsensteig", forest: true,
@@ -863,6 +1120,213 @@ function makeBasketPuzzle() {   // sharing equally: 2 or 3 baskets, at most 18 c
   };
 }
 
+/* ---- Oso the bear: three honey stories from the 2, 5 and 10 times tables (the sword keeps
+        the hard ones). Each right answer is saved, and at the end he shares a pot of honey. ---- */
+const OSO_TABLES = shuffle([2, 5, 10]);              // a new order every time the page loads
+const osoNpc = () => SCENES.honey.npcs[0];
+const OSO_STORIES = {
+  2:  [a => `Jede Biene hat 2 Fühler. ${a} Bienen sitzen auf einer Blume. Wie viele Fühler sind das zusammen?`,
+       a => `Oso deckt ${a} Teller. Auf jeden Teller legt er 2 Honigbrote. Wie viele Honigbrote sind das?`],
+  5:  [a => `Oso hat ${a} Honigtöpfe. In jeden Topf passen 5 Löffel Honig. Wie viele Löffel Honig sind das zusammen?`,
+       a => `Auf jeder Blume sitzen 5 Bienen. Oso zählt ${a} Blumen. Wie viele Bienen sind das?`],
+  10: [a => `In jeder Reihe der Honigwabe sind 10 kleine Zellen. Die Wabe hat ${a} Reihen. Wie viele Zellen sind das?`,
+       a => `Oso pflückt ${a} Sträuße für die Bienen. In jedem Strauß sind 10 Blumen. Wie viele Blumen sind das?`],
+};
+function makeOsoPuzzle(i) {
+  const b = OSO_TABLES[i];
+  const { a, story } = fresh("oso" + b, () => ({ a: rint(b === 10 ? 2 : 3, 9), story: rint(0, 1) }));
+  const steps = Array.from({ length: a - 1 }, (_, k) => (k + 1) * b).join(", ");
+  return {
+    title: `Honigrätsel ${i + 1} von 3`, color: "#d99a1a",
+    text: OSO_STORIES[b][story](a), big: `${a} · ${b} = ?`,
+    answer: a * b, visual: { kind: "times", a, b, plain: true },
+    hint: [`Das ist ${a} mal die ${b}. Zähl in ${b}er-Schritten!`, `${steps} ...`, `${(a - 1) * b} + ${b} = ?`],
+    onSolve() {
+      state.progress.oso = i + 1;
+      saveGame();
+      if (i < 2) {
+        sfx.coin(); sparkle(7 * TILE + 24, 5 * TILE, 16);
+        return openDialog(osoNpc(), { lines: [pick(["Brumm! Richtig! Die Bienen summen schon fröhlicher.", "Super! Eine Biene winkt dir mit dem Fühler zu!"]),
+          i ? "Jetzt noch die letzte Aufgabe!" : "Die Bienen haben noch zwei Aufgaben."], then: () => openPuzzle(makeOsoPuzzle(i + 1)) });
+      }
+      finishQuest("oso", "Honig", osoNpc(), ["Die Bienen sind begeistert und lassen Honig herunterfließen. Mmmh!",
+        `Danke, ${hero()}! Ein Topf ist für dich. Mit Freunden teilen macht doppelt so viel Spaß!`]);
+    },
+  };
+}
+function osoTalk() {
+  if (state.quests.has("oso")) return { lines: ["Brumm... mein Bauch ist kugelrund vor lauter Honig. Danke, liebe Ritterin!"] };
+  const n = state.progress.oso, ask = () => openPuzzle(makeOsoPuzzle(n));
+  if (n) return { lines: [`Brumm! Da bist du ja wieder. Die Bienen warten auf Aufgabe ${n + 1}.`], then: ask };
+  return { lines: ["Brumm... Hallo! Ich bin Oso, der Bär.", "Da oben hängt der Bienenstock mit dem süßesten Honig im ganzen Waldviertel.",
+    "Aber die Bienen sagen: Honig gibt es nur für Leute, die gut rechnen können. Und ich kann nur bis 10 zählen...",
+    "Hilfst du mir? Die Bienen haben drei Malaufgaben."], then: ask };
+}
+
+/* ---- Tischler Opie: three wood tasks with numbers under 20, then he sends Shark to find Jack,
+        whose wood delivery is late. ---- */
+const opieNpc = () => SCENES.workshop.npcs[0];
+function makeOpiePuzzle(i) {
+  const base = { title: `Holzaufgabe ${i + 1} von 3`, color: "#a8642c" };
+  let r;
+  if (i === 0) {
+    const { a, b } = fresh("opie0", () => { const a = rint(6, 9); return { a, b: rint(11 - a, 9) }; }), fill = 10 - a;
+    r = { text: pick([`In der Werkstatt liegen ${a} Bretter. Draußen liegen noch ${b} Bretter. Wie viele Bretter sind das zusammen?`,
+                      `Opie hobelt am Morgen ${a} Bretter glatt und am Nachmittag noch ${b}. Wie viele Bretter sind das zusammen?`]),
+          answer: a + b, visual: { kind: "tenadd", a, b },
+          hint: ["Mach zuerst die 10 voll!", `${a} + ${fill} = 10.  Von der ${b} bleiben noch ${b - fill}.`, `10 + ${b - fill} = ?`] };
+  } else if (i === 1) {
+    const { m, s } = fresh("opie1", () => { const m = rint(11, 18); return { m, s: rint(Math.max(2, m - 9), 9) }; }), back = m - 10, rest = s - back;
+    r = { text: pick([`Neben der Tischlerei lagen ${m} Baumstämme. Opie hat ${s} davon zersägt. Wie viele Stämme liegen noch da?`,
+                      `Opie hatte ${m} Holzlatten. Für einen Gartenzaun hat er ${s} gebraucht. Wie viele Latten hat er noch?`]),
+          answer: m - s, visual: { kind: "tensub", m, s },
+          hint: [`Erst zurück bis zur 10: ${m} − ${back} = 10.`, `Die ${s} sind ${back} und ${rest}. Also noch ${rest} wegnehmen:`, `10 − ${rest} = ?`] };
+  } else {
+    const { b, q } = fresh("opie2", () => { const b = rint(2, 3); return { b, q: rint(3, b === 2 ? 9 : 6) }; });
+    r = { text: `Opie hat ${b * q} Nägel und ${b} Bretter. In jedes Brett kommen gleich viele Nägel. Wie viele Nägel kommen in jedes Brett?`,
+          answer: q, visual: { kind: "share", baskets: b, each: q, wood: true },
+          hint: ["Leg reihum in jedes Brett einen Nagel.", `Bei ${q - 1} pro Brett sind noch ${b} übrig: einer für jedes.`, `${q - 1} + 1 = ?`] };
+  }
+  return { ...base, ...r,
+    onSolve() {
+      state.progress.opie = i + 1;
+      if (i < 2) {
+        saveGame(); sfx.coin();
+        return openDialog(opieNpc(), { lines: [pick(["Genau richtig! Du rechnest so genau wie ich säge.", "Bravo! Das passt wie angegossen."]),
+          i ? "Und jetzt die letzte Aufgabe!" : "Ich hab noch zwei Aufgaben für dich."], then: () => openPuzzle(makeOpiePuzzle(i + 1)) });
+      }
+      state.quests.add("opie");
+      saveGame(); sfx.fanfare(); sparkle(player.x * TILE + 24, player.y * TILE, 24);
+      openDialog(opieNpc(), { lines: [`Danke, ${hero()}! Jetzt ist meine Werkstatt wieder in Ordnung.`,
+        "Aber ich habe ein Problem: Holzfäller Jack wollte mir heute frisches Holz bringen. Er ist schon viel zu spät dran!",
+        "Das ist gar nicht seine Art. Kannst du im Wald im Norden nachschauen, ob bei ihm alles in Ordnung ist?"] });
+    },
+  };
+}
+function opieTalk() {
+  if (state.quests.has("jack")) return { lines: [`Das Holz von Jack ist angekommen! Jetzt kann ich endlich weiterarbeiten. Danke, ${hero()}!`, "Schau mal, wie schön sich die Rinde vom Stamm schälen lässt. Ritsch, ratsch!"] };
+  if (state.quests.has("opie")) return { lines: ["Hast du Holzfäller Jack schon gefunden? Sein Wald liegt gleich hier im Norden."] };
+  const n = state.progress.opie, ask = () => openPuzzle(makeOpiePuzzle(n));
+  if (n) return { lines: [`Schön, dass du wieder da bist! Hier ist Aufgabe ${n + 1}.`], then: ask };
+  return { lines: [`Grüß dich! Ich bin Opie, der Tischler. Ich schäle gerade die Rinde von diesem Stamm.`,
+    "Aus dem Holz baue ich Tische, Stühle und Schaukelpferde.", "In meiner Werkstatt ist heute alles durcheinander. Hilfst du mir beim Rechnen?"], then: ask };
+}
+
+/* ---- Holzfäller Jack: a squirrel and a magpie stole his saw, axe and adze. Every game hides
+        them in three of the five forest screens around his (state.toolHide). Each thief gives its
+        tool back for one addition with an answer from 30 to 60. Jack then gives Shark his spare axe. ---- */
+const TOOLS = { "Säge": { acc: "die Säge", dat: "der Säge", it: "sie" }, "Axt": { acc: "die Axt", dat: "der Axt", it: "sie" }, "Dechsel": { acc: "den Dechsel", dat: "dem Dechsel", it: "ihn" } };
+const TOOL_NAMES = Object.keys(TOOLS);
+const TOOL_SCENES = ["woodW", "woodE", "woodN", "woodNW", "woodNE"];
+const THIEVES = {
+  magpie:   { name: "Elster", the: "Die Elster", went: "geflogen", color: "#2a2a3a" },
+  squirrel: { name: "Eichhörnchen", the: "Das Eichhörnchen", went: "gelaufen", color: "#c25a24" },
+};
+const jackNpc = () => SCENES.jackWood.npcs[0];
+const toolBack = t => has(t) || state.quests.has("jack");
+function makeToolHide() {
+  const where = shuffle(TOOL_SCENES.slice()).slice(0, 3);
+  const who = shuffle(["magpie", "squirrel", pick(["magpie", "squirrel"])]);
+  return Object.fromEntries(TOOL_NAMES.map((t, i) => [t, [where[i], rint(0, SCENES[where[i]].toolSpots.length - 1), who[i]]]));
+}
+function cleanToolHide(h) {
+  if (!isObj(h)) return null;
+  const seen = new Set();
+  for (const t of TOOL_NAMES) {
+    const v = h[t];
+    if (!Array.isArray(v) || !TOOL_SCENES.includes(v[0]) || seen.has(v[0]) || !Object.hasOwn(THIEVES, v[2])) return null;
+    if (!Number.isInteger(v[1]) || v[1] < 0 || v[1] >= SCENES[v[0]].toolSpots.length) return null;
+    seen.add(v[0]);
+  }
+  return Object.fromEntries(TOOL_NAMES.map(t => [t, h[t].slice(0, 3)]));
+}
+// Puts the thieves that still have a tool into their forest screens.
+function placeThieves() {
+  for (const id of TOOL_SCENES) SCENES[id].npcs = SCENES[id].npcs.filter(n => !n.thief);
+  for (const tool of TOOL_NAMES) {
+    if (toolBack(tool)) continue;
+    const [id, spot, kind] = state.toolHide[tool], [x, y] = SCENES[id].toolSpots[spot], th = THIEVES[kind];
+    const n = { x, y, name: th.name, look: kind, animal: true, wander: false, color: th.color, thief: tool };
+    n.talk = () => ({ lines: kind === "magpie"
+      ? [`Krah, krah! Schau, was ich gefunden habe: ${TOOLS[tool].acc}! Wie schön das glänzt!`, `Das gehört Holzfäller Jack? Na gut. Aber du bekommst ${TOOLS[tool].it} nur, wenn du meine Rechnung löst!`]
+      : [`Hihi! ${TOOLS[tool].acc[0].toUpperCase() + TOOLS[tool].acc.slice(1)} habe ich mir geschnappt. Das war ein lustiges Versteckspiel!`, `Du willst ${TOOLS[tool].it} für Jack zurückhaben? Dann musst du zuerst rechnen!`],
+      then: () => openPuzzle(makeToolPuzzle(n)) });
+    SCENES[id].npcs.push(n);
+  }
+}
+function makeToolPuzzle(thief) {
+  const tool = thief.thief;
+  const { a, b } = fresh("tools", () => {                // two 2-digit numbers, no zero ones, total 30..60
+    let a, b;
+    do { const sum = rint(30, 60); a = rint(11, sum - 11); b = sum - a; } while (a % 10 === 0 || b % 10 === 0);
+    return { a, b };
+  });
+  const ta = a - a % 10, tb = b - b % 10, oa = a % 10, ob = b % 10;
+  return {
+    title: `${thief.name}: ${tool}`, color: thief.look === "magpie" ? "#4a4a6a" : "#c25a24",
+    text: thief.look === "magpie" ? "Krah! Wie viel ist das? Dann bekommst du das Werkzeug zurück." : "Hihi! Wie viel ist das? Dann gebe ich dir das Werkzeug zurück.",
+    big: `${a} + ${b} = ?`, answer: a + b, visual: { kind: "bigadd", a, b },
+    hint: [`Erst die Zehner: ${ta} + ${tb} = ${ta + tb}.`, `Dann die Einer: ${oa} + ${ob} = ${oa + ob}.`, `${ta + tb} + ${oa + ob} = ?`],
+    onSolve() {
+      const sc = scene();
+      sc.npcs = sc.npcs.filter(n => n !== thief);
+      state.inventory.push(tool);
+      saveGame(); sfx.fanfare(); sparkle(thief.x * TILE + 24, thief.y * TILE + 10, 26);
+      const left = TOOL_NAMES.filter(t => !has(t)).length;
+      openDialog(thief, { lines: [`${thief.look === "magpie" ? "Krah! " : ""}Du bist aber schlau! Hier hast du ${TOOLS[tool].acc} zurück.`,
+        left ? `Du hast ${3 - left} von 3 Werkzeugen. ${left === 1 ? "Nur noch eins fehlt" : "Noch zwei fehlen"}!` : "Jetzt hast du alle drei Werkzeuge! Bring sie schnell zu Holzfäller Jack."] });
+    },
+  };
+}
+function toolClues() {
+  return TOOL_NAMES.filter(t => !has(t)).map(t => {
+    const [id, , kind] = state.toolHide[t], th = THIEVES[kind];
+    return `${th.the} ist mit ${TOOLS[t].dat} ${SCENES[id].fromJack} ${th.went}.`;
+  });
+}
+function jackTalk() {
+  if (state.quests.has("jack")) return { lines: state.quests.has("trunk")
+    ? [`Du hast den Baum in der Dämmerlichtung weggehackt? Bravo, ${hero()}! Aus dir wird noch eine echte Holzfällerin.`]
+    : ["Danke nochmal für meine Werkzeuge! Opie hat sein Holz bekommen.", "In der Dämmerlichtung ist ein großer Baum umgefallen. Mit meiner alten Axt kommst du da durch!"] };
+  if (TOOL_NAMES.every(has)) {
+    return { lines: ["Meine Säge, meine Axt und mein Dechsel! Du hast sie alle gefunden!"], then: () => {
+      state.quests.add("jack");
+      state.inventory = state.inventory.filter(i => !TOOL_NAMES.includes(i));
+      state.inventory.push("Axt");
+      saveGame(); sfx.fanfare(); confetti();
+      openDialog(jackNpc(), { lines: ["Jetzt mache ich schnell das Holz für Opie fertig und bringe es ihm. Hau ruck!",
+        `Und das ist für dich, ${hero()}: meine alte Axt. Sie ist klein, aber sehr scharf.`,
+        "Damit kommst du durch jeden umgefallenen Baum. Zum Beispiel in der Dämmerlichtung!"] });
+    } };
+  }
+  const clues = toolClues();
+  if (!state.progress.jackMet) {
+    state.progress.jackMet = true;
+    return { lines: ["Oje, oje! Hallo! Ich bin Jack, der Holzfäller.", "Heute Nacht haben ein freches Eichhörnchen und eine diebische Elster meine Werkzeuge gestohlen!",
+      "Meine Säge, meine Axt und meinen Dechsel. Ohne sie kann ich das Holz für Tischler Opie nicht fertig machen.", "Ich habe gesehen, wohin sie verschwunden sind:",
+      ...clues, "Bringst du mir meine Werkzeuge zurück? Die Wege führen rund um meinen Wald."] };
+  }
+  const found = TOOL_NAMES.filter(has).length;
+  return { lines: [found ? `Du hast schon ${found} von 3 Werkzeugen. Toll!` : "Hast du meine Werkzeuge schon gesehen?", ...clues] };
+}
+
+/* ---- The fallen tree in the Dämmerlichtung: only Jack's spare axe gets through ---- */
+const trunkGone = () => state.quests.has("trunk");
+function trunkTalk() {
+  const sign = { name: "Umgestürzter Baum", color: PAL.woodDark, look: "sign" };
+  if (state.quests.has("jack")) {
+    state.quests.add("trunk");
+    saveGame(); sfx.gate();
+    const sc = scene(), [x, y] = sc.trunk;
+    for (let i = 0; i < 30; i++)
+      state.particles.push({ kind: "drop", x: x * TILE + 24, y: y * TILE + 24, vx: (Math.random() - .5) * 240, vy: -60 - Math.random() * 160, g: 420,
+        life: 1, max: 1, rot: 0, vr: 0, color: i % 2 ? "#d9a066" : "#8a5a32", size: 3 + Math.random() * 3 });
+    return openDialog(sign, { lines: ["Hack! Hack! Hack! Mit Jacks alter Axt hackst du den Stamm in zwei Teile.", "Der Weg ist frei!"] });
+  }
+  if (has("Axt")) return openDialog(sign, { lines: ["Du hast zwar eine Axt, aber das ist die Axt von Holzfäller Jack. Bring sie ihm zuerst zurück!"] });
+  openDialog(sign, { lines: ["Ein riesiger Baum ist umgefallen und versperrt den Weg.", "Mit einer Axt kämst du hier durch! Vielleicht kann dir ein Holzfäller helfen."] });
+}
+
 /* ---- The sword in the stone: five multiplications, each one lights a red diamond.
         These are the only answers above 20. Lit diamonds stay lit, also in the save. ---- */
 const SWORD_GEMS = 5;
@@ -1064,7 +1528,9 @@ const state = {
   gateOpen: false,
   metDragon: false, riddlesSolved: 0, dragonFriend: false,
   riddles: makeRiddleSet(),   // the three kinds the dragon asks; the numbers are new every time
-  quests: new Set(),          // "river", "franz", "heidi", "sword" once solved
+  quests: new Set(),          // "river", "franz", "heidi", "sword", "oso", "opie", "jack", "trunk" once solved
+  progress: { oso: 0, opie: 0, jackMet: false },   // how far Oso's and Opie's tasks are, and whether Jack has told his story
+  toolHide: null,             // where the thieves sit with Jack's tools this game, see makeToolHide
   swordGems: 0, pull: null,   // lit diamonds around the stone, and the moment the sword comes free
   walk: null,                 // where a tap or click sends her, see worldTap
   crossing: null,             // while she hops over the stepping stones, see startCrossing
@@ -1093,7 +1559,7 @@ const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const SAVE_KEY = "ritterin-shark-saves", SLOT_COUNT = 3;
 const NAME_MAX = 9;                       // names stay under 10 characters
 const SAVE_ICONS = ["shield", "dragon", "fox", "fawn", "hedgehog", "squirrel", "owl", "salamander"];
-const QUESTS = ["river", "franz", "heidi", "sword"];
+const QUESTS = ["river", "franz", "heidi", "sword", "oso", "opie", "jack", "trunk"];
 const RIDDLES_IN_WORLD = 4 + QUESTS.length;   // the gate, the dragon's three, and the quests
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -1115,6 +1581,8 @@ function cleanSave(s) {
     gateOpen: s.gateOpen === true, metDragon: s.metDragon === true || solved > 0,
     riddlesSolved: solved, riddles: kinds.length === 3 ? kinds : makeRiddleSet(),
     quests: strings(s.quests).filter(q => QUESTS.includes(q)),
+    progress: { oso: count((s.progress || {}).oso, 2), opie: count((s.progress || {}).opie, 2), jackMet: (s.progress || {}).jackMet === true },
+    toolHide: cleanToolHide(s.toolHide) || makeToolHide(),
     swordGems: strings(s.quests).includes("sword") ? SWORD_GEMS : count(s.swordGems, SWORD_GEMS - 1),
     taler: count(s.taler, 99), inventory: strings(s.inventory),
     collected: strings(s.collected), visited: strings(s.visited),
@@ -1148,6 +1616,7 @@ function saveGame() {
   const ok = saves.write(s.slot, {
     name: s.saveName, icon: s.saveIcon, scene: s.scene, entry: s.entry,
     gateOpen: s.gateOpen, metDragon: s.metDragon, riddlesSolved: s.riddlesSolved, riddles: s.riddles, quests: [...s.quests], swordGems: s.swordGems,
+    progress: s.progress, toolHide: s.toolHide,
     taler: s.taler, inventory: s.inventory, collected: [...s.collected], visited: [...s.visited],
   });
   state.saveNote = { t: 0, ok };
@@ -1158,10 +1627,12 @@ function startGame(slot, save, isNew) {
   Object.assign(state, {
     menu: null, slot, saveName: save.name, saveIcon: save.icon,
     gateOpen: save.gateOpen, crossing: null, quests: new Set(save.quests), swordGems: save.swordGems, pull: null, metDragon: save.metDragon,
+    progress: { ...save.progress }, toolHide: save.toolHide,
     riddlesSolved: save.riddlesSolved, dragonFriend: save.riddlesSolved === 3, riddles: save.riddles,
     taler: save.taler, inventory: save.inventory, collected: new Set(save.collected), visited: new Set(save.visited),
     intro: isNew,
   });
+  placeThieves();
   loadScene(save.scene, ...save.entry);
 }
 
@@ -1327,6 +1798,7 @@ function npcAt(x, y) {
 }
 function isBlocked(x, y) {
   const t = tileAt(x, y);
+  if (t === "x" && trunkGone() && tileAt(x - 1, y) === "P") return !!npcAt(x, y);   // the chopped trunk leaves the path free
   if (t === null || SOLID.has(t)) return true;
   if (t === "D" && !state.gateOpen) return true;
   if (t === "u" && !state.dragonFriend) return true;
@@ -1363,7 +1835,7 @@ function worldTap(px, py, drag = false) {
       state.walk = { spot: [sx, sy], tiles: [[sx + (player.x > sc.crossing.cols[1] ? -1 : 1), sy]], mark: mark(x, y) };
       return;
     }
-    if ((sc.signs && sc.signs[`${x},${y}`]) || (t === "D" && !state.gateOpen) || (t === "u" && !state.dragonFriend) || "jQtiq".includes(t)) { state.walk = { tiles: [[x, y]], mark: mark(x, y) }; return; }
+    if ((sc.signs && sc.signs[`${x},${y}`]) || (t === "D" && !state.gateOpen) || (t === "u" && !state.dragonFriend) || "jQtiqg".includes(t) || (t === "x" && !trunkGone())) { state.walk = { tiles: [[x, y]], mark: mark(x, y) }; return; }
   }
   if (!drag && sc.sword && !hasSunSword() && x === sc.sword[0] && y === sc.sword[1] - 1) {      // the hilt sticks out above the stone's tile
     state.walk = { tiles: [sc.sword], mark: { x: x * TILE + 24, y: (y + 1) * TILE + 24, t: 0 } }; return;
@@ -1627,6 +2099,10 @@ function handleAction() {
   if (t === "i") { sfx.bump(); return openDialog({ name: "Versperrter Tunnel", color: PAL.woodDark, look: "sign" }, { lines: [
     "Hier geht es nicht weiter. Dicke Bretter und Steine versperren den Tunnel.", "Mit einem Hammer kämst du hier durch! Vielleicht hat Schmied Sepp in Gföhl einen."] }); }
   if (t === "q") { sfx.select(); return openDialog(SWORD_VOICE, swordTalk()); }
+  if (t === "x" && !trunkGone()) { sfx.select(); return trunkTalk(); }
+  if (t === "g") { sfx.select(); return openDialog({ name: "Bienenstock", color: "#d99a1a", look: "sign" }, { lines: [state.quests.has("oso")
+    ? "Summ, summ! Die Bienen fliegen fröhlich um ihren Stock."
+    : "Summ, summ! Die Bienen sind ganz aufgeregt. Frag lieber zuerst den Bären Oso."] }); }
   const side = crossingSide();
   if (side && tileAt(fx, fy) === "W") return startCrossing(side);
   if (tileAt(fx, fy) === "j") {
@@ -1654,6 +2130,12 @@ function onBump(x, y) {
   if (tileAt(x, y) === "i" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Versperrt! Hier brauchst du einen Hammer."); }
   if (tileAt(x, y) === "u" && !state.dragonFriend && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Nur Funkis Freunde dürfen in den Tunnel!"); }
   if (tileAt(x, y) === "j" && (!state.toast || state.toast.t > 2.5)) { sfx.bump(); showToast("Das Tor ist fest verschlossen."); }
+  if (tileAt(x, y) === "x" && !trunkGone() && (!state.toast || state.toast.t > 2.5)) {
+    sfx.bump(); showToast(state.quests.has("jack") ? "Drück die Leertaste und hack den Baum weg!" : "Ein umgefallener Baum! Hier brauchst du eine Axt.");
+  }
+  if (tileAt(x, y) === null && scene().openRoads && tileAt(player.x, player.y) === "P" && (!state.toast || state.toast.t > 2.5)) {
+    sfx.bump(); showToast("Dieser Weg ist noch nicht fertig. Bald wartet hier ein neues Abenteuer!");
+  }
 }
 
 function coinKey(x, y) { return `${state.scene},${x},${y}`; }
@@ -2094,7 +2576,8 @@ function drawStones(c) {
   }));
 }
 
-const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn], ["i", drawBoardedEnd]];
+const STRUCTURES = [["H", drawHouse], ["K", drawCabin], ["A", drawBarn], ["w", drawPool], ["v", drawGarden], ["U", drawShop], ["X", drawFountain], ["j", drawScaryGate], ["c", drawCowBarn], ["i", drawBoardedEnd],
+                    ["g", drawBeeTree], ["m", drawWorkshop], ["r", drawHut], ["x", drawFallenTrunk]];
 
 function drawNameSign(cx, py, text) {   // wooden board on two posts, with carved-looking lettering
   ctx.font = `bold 13px ${UI_FONT}`;
@@ -2408,6 +2891,121 @@ function drawDarkOverlay() {   // gloomy tint, edge shadows and blinking eyes in
   }
 }
 
+/* ---- Crossroads country: the beehive tree, Opie's workshop, Jack's hut and his wood ---- */
+function drawBeeTree(px, py) {   // a big old oak; the hive hangs from its right branch, bees buzz around it
+  shadow(px + 48, py + 88, 44, 9);
+  ctx.beginPath(); ctx.moveTo(px + 36, py + 92); ctx.quadraticCurveTo(px + 42, py + 60, px + 38, py + 34);
+  ctx.lineTo(px + 58, py + 34); ctx.quadraticCurveTo(px + 54, py + 60, px + 62, py + 92); ctx.closePath(); fillStroke(PAL.trunk, 3);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px + 55, py + 44); ctx.lineTo(px + 84, py + 34); ctx.stroke();
+  ctx.strokeStyle = PAL.trunk; ctx.lineWidth = 3.5; ctx.stroke(); ctx.lineCap = "butt";
+  circ(px + 48, py + 70, 5, "#6b4424", 2);                                  // knothole
+  blob([[px + 22, py + 14, 24], [px + 74, py + 14, 22], [px + 48, py - 4, 28], [px + 36, py + 28, 18], [px + 64, py + 26, 16]], PAL.tree, 3);
+  dot(px + 34, py - 8, 7, PAL.treeLight); dot(px + 70, py + 2, 5, PAL.treeLight);
+  const hx = px + 80, hy = py + 54;                                         // the hive
+  ctx.beginPath(); ctx.moveTo(hx, py + 37); ctx.lineTo(hx, hy - 14); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke();
+  ell(hx, hy, 12, 16, "#f2b632", 2.5);
+  ctx.strokeStyle = "#b9801a"; ctx.lineWidth = 2;
+  for (const dy of [-8, -1, 6]) { ctx.beginPath(); ctx.moveTo(hx - 11 + Math.abs(dy) * 0.3, hy + dy); ctx.lineTo(hx + 11 - Math.abs(dy) * 0.3, hy + dy); ctx.stroke(); }
+  circ(hx, hy + 9, 3.2, "#5a3a10", 1.2);
+  if (state.quests.has("oso")) { ell(hx, hy + 18, 3, 5, "#ffcc33", 1.2); }  // a happy drip of honey
+  for (let i = 0; i < 6; i++) {                                             // bees on little loops
+    const a = time * (1.6 + i * 0.25) + i * 1.7, bx = hx + Math.cos(a) * (18 + i * 3), by = hy + Math.sin(a * 1.3) * (14 + i * 2);
+    ell(bx - 1, by - 3, 3, 2, "rgba(255,255,255,.85)", 0.8); ell(bx, by, 3.6, 2.6, "#ffd84a", 1.2);
+    dot(bx + 0.5, by, 0.9, PAL.ink);
+  }
+}
+function drawWorkshop(px, py) {   // Opie's Tischlerei: plank walls, open double door, saw on the wall, sign on the gable
+  shadow(px + 48, py + 92, 46, 7);
+  ctx.beginPath(); ctx.rect(px + 6, py + 38, 84, 54); fillStroke("#d9a066", 3);
+  ctx.strokeStyle = "#a8642c"; ctx.lineWidth = 1.6;
+  for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(px + 6 + i * 10.5, py + 39); ctx.lineTo(px + 6 + i * 10.5, py + 91); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(px - 2, py + 44); ctx.lineTo(px + 48, py + 4); ctx.lineTo(px + 98, py + 44); ctx.closePath(); fillStroke("#5a7f9a", 3);
+  rr(px + 20, py + 18, 56, 16, 4); fillStroke(PAL.paper, 2);
+  ctx.font = `bold 10px ${UI_FONT}`; ctx.fillStyle = PAL.woodDark; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Tischlerei", px + 48, py + 27);
+  ctx.beginPath(); ctx.rect(px + 36, py + 58, 24, 34); fillStroke("#4a3020", 2.5);       // open door, dark inside
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(px + 48 + s * 12 + (s < 0 ? -10 : 0), py + 58, 10, 34); fillStroke("#a8642c", 2); }
+  ctx.fillStyle = "#e8c98a"; ctx.fillRect(px + 40, py + 82, 16, 4);                       // sawdust on the floor
+  ctx.save(); ctx.translate(px + 74, py + 62); ctx.rotate(-0.25);                         // a saw hanging on the wall
+  ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(10, -4); ctx.lineTo(10, 4); ctx.lineTo(-8, 1); ctx.closePath(); fillStroke(PAL.steelLight, 1.5);
+  rr(-14, -6, 7, 11, 2); fillStroke(PAL.wood, 1.5); ctx.restore();
+  ctx.beginPath(); ctx.rect(px + 12, py + 56, 14, 14); fillStroke("#bfe6ff");
+}
+function drawHut(px, py) {   // Jack's little log hut with a chopping block and a red door
+  shadow(px + 48, py + 92, 44, 7);
+  ctx.beginPath(); ctx.rect(px + 12, py + 44, 72, 48); fillStroke("#9a6234", 3);
+  ctx.strokeStyle = "#6b4020"; ctx.lineWidth = 2;
+  for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 13, py + 44 + i * 9.6); ctx.lineTo(px + 83, py + 44 + i * 9.6); ctx.stroke(); }
+  for (const lx of [12, 84]) for (let i = 0; i < 5; i++) circ(px + lx, py + 49 + i * 9.6, 3.5, "#d9a066", 1.4);
+  ctx.beginPath(); ctx.moveTo(px + 2, py + 50); ctx.lineTo(px + 48, py + 12); ctx.lineTo(px + 94, py + 50); ctx.closePath(); fillStroke("#4f6b3a", 3);
+  ctx.beginPath(); ctx.rect(px + 66, py + 10, 9, 20); fillStroke("#8d8d96");
+  for (let i = 0; i < 3; i++) { const p = (time * 0.4 + i / 3) % 1; dot(px + 70 + Math.sin(p * 6 + i) * 4, py + 4 - p * 30, 3 + p * 5, `rgba(235,235,240,${0.65 * (1 - p)})`); }
+  rr(px + 40, py + 62, 16, 30, 6); fillStroke("#b8432f", 2.5); dot(px + 53, py + 78, 1.8, PAL.gold);
+  ctx.beginPath(); ctx.rect(px + 20, py + 58, 14, 12); fillStroke("#ffe9a8");
+}
+function drawLogPile(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 42, 20, 4);
+  for (const [lx, ly] of [[13, 34], [24, 34], [35, 34], [18, 24], [30, 24], [24, 14]]) {
+    circ(px + lx, py + ly, 6.5, "#c8945a", 2); circ(px + lx, py + ly, 3, "#e8c48a", 1);
+  }
+}
+function drawStump(px, py, x, y) {
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 40, 15, 4);
+  rr(px + 12, py + 22, 24, 17, 5); fillStroke(PAL.trunk, 2.2);
+  ell(px + 24, py + 22, 12, 5, "#e8c48a", 2);
+  ctx.beginPath(); ctx.ellipse(px + 24, py + 22, 6, 2.4, 0, 0, TAU); ctx.strokeStyle = "#c8945a"; ctx.lineWidth = 1.2; ctx.stroke();
+}
+function drawWorkbench(px, py, x, y) {   // a log on a trestle; bark curls fly off while Opie works
+  drawGrass(px, py, x, y);
+  shadow(px + 24, py + 42, 20, 4);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+  for (const lx of [8, 40]) { ctx.beginPath(); ctx.moveTo(px + lx - 4, py + 42); ctx.lineTo(px + lx + 4, py + 26); ctx.moveTo(px + lx + 4, py + 42); ctx.lineTo(px + lx - 4, py + 26); ctx.stroke(); }
+  ctx.strokeStyle = PAL.wood; ctx.lineWidth = 2;
+  for (const lx of [8, 40]) { ctx.beginPath(); ctx.moveTo(px + lx - 4, py + 42); ctx.lineTo(px + lx + 4, py + 26); ctx.moveTo(px + lx + 4, py + 42); ctx.lineTo(px + lx - 4, py + 26); ctx.stroke(); }
+  rr(px + 2, py + 16, 44, 13, 6); fillStroke("#8a5a32", 2.2);              // the log: bark on the right,
+  rr(px + 2, py + 16, 24, 13, 6); fillStroke("#e8c48a", 2.2);              // peeled pale wood on the left
+  circ(px + 4, py + 22.5, 5, "#e8c48a", 1.6);
+  for (let i = 0; i < 3; i++) {                                             // curls of bark
+    const p = (time * 0.9 + i / 3) % 1, cx = px + 26 + i * 4 - p * 6, cy = py + 14 + p * 30;
+    ctx.globalAlpha = 1 - p * 0.7;
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 1.6); ctx.strokeStyle = "#6b4020"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+function drawFallenTrunk(px, py, w, h) {   // lies across the path, roots up top and a leafy crown at the bottom
+  if (trunkGone()) {                                                        // chopped: two halves rolled to the sides
+    for (const [lx, ly] of [[24, 18], [24, h * TILE - 26]]) {
+      shadow(px + lx, py + ly + 14, 18, 4);
+      rr(px + lx - 18, py + ly - 8, 36, 18, 8); fillStroke("#6b4a34", 2.5);
+      circ(px + lx - 16, py + ly + 1, 7, "#e8c48a", 2); circ(px + lx - 16, py + ly + 1, 3, "#c8945a", 1);
+    }
+    return;
+  }
+  shadow(px + 24, py + h * TILE / 2 + 18, 22, h * TILE / 2);
+  for (const [sx, by, dir] of [[10, 44, -1], [38, 70, 1], [10, 100, -1]]) {   // broken branches sticking out sideways
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(px + sx, py + by); ctx.lineTo(px + sx + dir * 14, py + by - 8); ctx.stroke();
+    ctx.strokeStyle = "#5e4636"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineCap = "butt";
+    circ(px + sx + dir * 15, py + by - 10, 5, "#3a5a3e", 1.8);
+  }
+  rr(px + 8, py + 8, 32, h * TILE - 18, 14); fillStroke("#5e4636", 3);
+  ctx.strokeStyle = "#3e2e24"; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) { const yy = py + 22 + i * 19; ctx.beginPath(); ctx.moveTo(px + 14, yy); ctx.quadraticCurveTo(px + 24, yy + 5, px + 34, yy); ctx.stroke(); }
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3; ctx.lineCap = "round";     // roots
+  for (const [dx, dy] of [[-14, -4], [-6, -10], [6, -10], [14, -4]]) { ctx.beginPath(); ctx.moveTo(px + 24, py + 12); ctx.lineTo(px + 24 + dx, py + 12 + dy); ctx.stroke(); }
+  ctx.lineCap = "butt";
+  blob([[px + 12, py + h * TILE - 12, 12], [px + 36, py + h * TILE - 12, 12], [px + 24, py + h * TILE - 4, 13]], "#3a5a3e", 2.5);
+  for (let i = 0; i < 3; i++) dot(px + 6 + hash(i, h, 4) * 36, py + 40 + hash(h, i, 2) * 60, 3.5, "#4f7a3e");   // moss
+}
+function drawDimOverlay() {   // a dusky forest: darker than the Waldviertel, kinder than the Finsterwald
+  ctx.fillStyle = "rgba(30,25,60,.2)"; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
+  g.addColorStop(0, "rgba(10,5,20,0)"); g.addColorStop(1, "rgba(10,5,20,.4)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
 const TILE_ART = {
   q: drawGrass, t: drawChest, l: drawLooseCoins, u: drawTunnel, d: drawDiamondRock, i: (px, py, x, y) => drawRock(px, py, x, y, true),
   c: drawGrass, f: drawFence, e: drawWheat, s: drawScarecrow,
@@ -2418,6 +3016,8 @@ const TILE_ART = {
   R: (px, py, x, y) => drawRock(px, py, x, y, !!(SCENES[state.scene] || {}).cave),
   C: drawCave, W: drawWater, B: drawBridge, S: drawWall, D: drawGate,
   L: drawCaveFloor, Q: drawGold, E: drawCaveExit,
+  g: drawGrass, m: drawGrass, r: drawGrass, n: drawLogPile, o: drawStump, y: drawWorkbench,
+  x: (px, py, x, y) => (tileAt(x - 1, y) === "P" ? drawPath : drawGrass)(px, py, x, y),
 };
 
 function drawMap(sc) {
@@ -2625,6 +3225,24 @@ const LOOKS = {
   sweets: { robe: "#ff9ecb", apron: "#ffffff", hat(cx, hy) {   // blonde hair with a big pink bow
     ctx.beginPath(); ctx.arc(cx, hy, 11.5, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); fillStroke("#e8c46a", 1.5);
     ell(cx - 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, -0.3); ell(cx + 5, hy - 13, 5, 3.5, "#ff6fa3", 1.5, 0.3); circ(cx, hy - 13, 2.2, "#ff6fa3", 1.2); } },
+  carpenter: { robe: "#7a9a5a", apron: "#b9824a", hat(cx, hy) {   // Opie: curly brown hair, a pencil behind the ear
+    for (const [dx, dy] of [[-8, -6], [-3, -10], [3, -10], [8, -6], [-10, 0], [10, 0]]) circ(cx + dx, hy + dy, 4.2, "#7a4a2a", 1.3);
+    ctx.save(); ctx.translate(cx + 11, hy - 3); ctx.rotate(0.9); ctx.beginPath(); ctx.rect(-1.5, -7, 3, 14); fillStroke("#ffd84a", 1); ctx.restore(); },
+    hold(cx, by) {   // the drawknife, pulled along the log with both hands
+      const k = Math.sin(time * 3) * 4;
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx + 8 + k, by + 2); ctx.lineTo(cx + 8 + k, by + 16); ctx.stroke();
+      ctx.beginPath(); ctx.rect(cx + 7 + k, by + 4, 9, 2.5); fillStroke(PAL.steelLight, 1.2);
+      ell(cx + 8 + k, by + 2, 3.5, 3, PAL.skin, 1.3); ell(cx + 8 + k, by + 16, 3.5, 3, PAL.skin, 1.3); } },
+  lumberjack: { beard: "#8a4a22", body(cx, cy, by) {   // Jack: red checked shirt and braces
+    rr(cx - 13, by - 5, 26, 24, 9); fillStroke("#c8413a");
+    ctx.save(); rr(cx - 13, by - 5, 26, 24, 9); ctx.clip();
+    ctx.strokeStyle = "rgba(60,20,20,.55)"; ctx.lineWidth = 3;
+    for (let i = -12; i <= 12; i += 8) { ctx.beginPath(); ctx.moveTo(cx + i, by - 5); ctx.lineTo(cx + i, by + 19); ctx.moveTo(cx - 13, by + 1 + (i + 12) * 0.75); ctx.lineTo(cx + 13, by + 1 + (i + 12) * 0.75); ctx.stroke(); }
+    ctx.restore(); rr(cx - 13, by - 5, 26, 24, 9); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.stroke();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(cx + s * 6 - 1.8, by - 4, 3.6, 22); fillStroke("#3a5a8a", 1.2); } },
+    hat(cx, hy) {   // green woolly hat with a bobble
+      ctx.beginPath(); ctx.arc(cx, hy - 2, 12, Math.PI, 0); ctx.closePath(); fillStroke("#3f7a4a", 2);
+      ctx.beginPath(); ctx.rect(cx - 12.5, hy - 4, 25, 5); fillStroke("#2f5f3a", 1.8); circ(cx, hy - 15, 4, "#fff6e0", 1.5); } },
   wizard: { robe: "#8a5cc7", hat(cx, hy) { ctx.beginPath(); ctx.moveTo(cx - 14, hy - 6); ctx.lineTo(cx + 4, hy - 34); ctx.lineTo(cx + 14, hy - 6); ctx.closePath(); fillStroke("#6a3fa8", 2); starPath(cx + 1, hy - 17, 4.5, 2); fillStroke(PAL.gold, 1); } },
 };
 
@@ -2862,9 +3480,49 @@ function chaseDrawables() {
   return list;
 }
 
+function drawBear(cx, cy) {   // Oso sits under the tree: sad and hungry at first, then hugging his honey pot
+  const happy = state.quests.has("oso"), sway = Math.sin(time * 1.5) * 1.5;
+  shadow(cx, cy + 22, 22, 6);
+  ell(cx + sway * 0.3, cy + 6, 19, 18, "#8a5a32", 2.8);                      // body
+  fillEllipse(cx + sway * 0.3, cy + 9, 11, 12, "#d9a066");                   // belly
+  for (const s of [-1, 1]) ell(cx + s * 12, cy + 21, 7, 5, "#8a5a32", 2);    // feet
+  const hx = cx + sway, hy = cy - 16;
+  for (const s of [-1, 1]) { circ(hx + s * 11, hy - 10, 6, "#8a5a32", 2.2); dot(hx + s * 11, hy - 10, 3, "#d9a066"); }
+  circ(hx, hy, 14, "#8a5a32", 2.8);
+  ell(hx, hy + 6, 7, 5.5, "#d9a066", 1.8); ell(hx, hy + 3, 3, 2.2, PAL.ink, 1);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.6;
+  if (happy) {
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(hx + s * 5.5, hy - 2, 2.4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(hx, hy + 7, 3, 0.2, Math.PI - 0.2); ctx.stroke();
+    dot(hx - 9, hy + 3, 2, PAL.cheek); dot(hx + 9, hy + 3, 2, PAL.cheek);
+    rr(cx - 8, cy, 16, 15, 4); fillStroke("#f2b632", 2);                     // honey pot in his paws
+    ctx.beginPath(); ctx.rect(cx - 9, cy - 2, 18, 4); fillStroke("#c98a1a", 1.5);
+    for (const s of [-1, 1]) ell(cx + s * 10, cy + 7, 5, 4, "#8a5a32", 1.8);
+  } else {
+    dot(hx - 5.5, hy - 2, 1.9, PAL.ink); dot(hx + 5.5, hy - 2, 1.9, PAL.ink);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(hx + s * 3, hy - 7); ctx.lineTo(hx + s * 8, hy - 5); ctx.stroke(); }   // worried brows
+    ctx.beginPath(); ctx.arc(hx, hy + 11, 2.6, Math.PI + 0.3, -0.3); ctx.stroke();
+    for (const s of [-1, 1]) ell(cx + s * 13, cy + 4, 5, 6, "#8a5a32", 1.8, s * 0.3);
+  }
+}
+function drawMagpie(cx, cy, face) {   // black and white with a long tail, hopping a little
+  const hop = Math.max(0, Math.sin(time * 4 + cx)) * 2;
+  sideView(cx, cy + 8 - hop, face, 1, () => {
+    shadow(0, 12 + hop, 10, 3);
+    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-22, -6); ctx.lineTo(-20, 0); ctx.closePath(); fillStroke("#2a3a5a", 1.8);   // tail
+    ell(0, 0, 10, 8, "#1e1e28", 2.2);
+    fillEllipse(1, 3, 6, 4.5, "#ffffff");
+    ell(-3, -1, 6, 4, "#3a4a7a", 1.4, -0.2);                                  // blue-shimmering wing
+    circ(8, -8, 6, "#1e1e28", 2);
+    ctx.beginPath(); ctx.moveTo(13, -9); ctx.lineTo(19, -7); ctx.lineTo(13, -6); ctx.closePath(); fillStroke("#3a3a3a", 1.2);
+    dot(9.5, -9.5, 1.5, "#ffffff"); dot(9.8, -9.5, 0.8, PAL.ink);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, 7); ctx.lineTo(-1, 12); ctx.moveTo(3, 7); ctx.lineTo(3, 12); ctx.stroke();
+  });
+}
 const ANIMAL_ART = {
   stag: (x, y, f) => drawDeer(x, y, f, "stag"), doe: (x, y, f) => drawDeer(x, y, f, "doe"), fawn: (x, y, f) => drawDeer(x, y, f, "fawn"),
   hare: drawHare, boar: drawBoar, hedgehog: drawHedgehog, squirrel: drawSquirrel, owl: (x, y) => drawOwl(x, y), salamander: drawSalamander, cow: drawCow,
+  bear: (x, y) => drawBear(x, y), magpie: drawMagpie,
 };
 
 function drawNoseSmoke(cx, hy) {   // every few seconds a wisp curls out of each nostril, rolls up and fades
@@ -2996,11 +3654,11 @@ function drawVisual(p, cx, cy) {
     ctx.fillText(hidden ? "? Einer" : `${n} Einer`, hidden ? cx + 20 : cx - 40 + (perRow - 1) * 17, cy + 52);
   } else if (v.kind === "times") {
     // a rows of b dots. The hint splits them into easy rows (red) and the rest (blue); for 9 rows it adds a pale tenth
-    const g = 14.5, split = v.a === 9 || v.a === 5 ? v.a : v.a > 5 ? 5 : 2, gap = split < v.a ? 8 * h : 0;
+    const g = 14.5, split = v.plain || v.a === 9 || v.a === 5 ? v.a : v.a > 5 ? 5 : 2, gap = split < v.a ? 8 * h : 0;
     const x0 = cx - (v.b - 1) * g / 2 - 2, y0 = cy + 1 - ((v.a - 1) * g + gap) / 2 - (v.a === 9 ? 8 : 0);
     for (let r = 0; r < v.a; r++) for (let c = 0; c < v.b; c++)
       circ(x0 + c * g, y0 + r * g + (r >= split ? gap : 0), 5.4, r >= split && h > 0 ? PAL.shield : "#e2433a", 1.4);
-    if (v.a === 9 && h > 0) { ctx.globalAlpha = 0.4 * h; for (let c = 0; c < v.b; c++) circ(x0 + c * g, y0 + 9 * g, 5.4, "#ffffff", 1.4); ctx.globalAlpha = 1; }
+    if (v.a === 9 && h > 0 && !v.plain) { ctx.globalAlpha = 0.4 * h; for (let c = 0; c < v.b; c++) circ(x0 + c * g, y0 + 9 * g, 5.4, "#ffffff", 1.4); ctx.globalAlpha = 1; }
     ctx.font = `bold 16px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     if (split < v.a && h > 0.5) {
       ctx.fillStyle = "#c2413d"; ctx.fillText(`${split} · ${v.b}`, x0 - 16, y0 + (split - 1) * g / 2);
@@ -3010,14 +3668,39 @@ function drawVisual(p, cx, cy) {
     // carrots in a row above, baskets below; the hint deals out all but the last round
     const n = v.baskets * v.each, gap = Math.min(30, 500 / n), bx = i => cx + (i - (v.baskets - 1) / 2) * 170;
     for (let i = 0; i < v.baskets; i++) {
+      if (v.wood) {                                // Opie's boards, with wood grain
+        rr(bx(i) - 60, cy + 10, 120, 52, 6); fillStroke("#e8c48a", 3);
+        ctx.strokeStyle = "#c8945a"; ctx.lineWidth = 1.5;
+        for (const dy of [22, 36, 50]) { ctx.beginPath(); ctx.moveTo(bx(i) - 54, cy + dy); ctx.quadraticCurveTo(bx(i), cy + dy + 4, bx(i) + 54, cy + dy); ctx.stroke(); }
+        continue;
+      }
       ctx.beginPath(); ctx.ellipse(bx(i), cy + 12, 50, 26, 0, Math.PI, 0); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = PAL.wood; ctx.lineWidth = 3.5; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(bx(i) - 60, cy + 10); ctx.lineTo(bx(i) + 60, cy + 10); ctx.lineTo(bx(i) + 48, cy + 62); ctx.lineTo(bx(i) - 48, cy + 62); ctx.closePath(); fillStroke("#d9a066", 3);
     }
     for (let k = 0; k < n; k++) {
       const x0 = cx + (k - (n - 1) / 2) * gap, y0 = cy - 36, b = k % v.baskets, r = Math.floor(k / v.baskets);
       const move = r < v.each - 1 ? h : 0, x1 = bx(b) + (r % 4 - 1.5) * 22, y1 = cy + 22 + Math.floor(r / 4) * 22;
-      drawCarrot(x0 + (x1 - x0) * move, y0 + (y1 - y0) * move, 1);
+      if (v.wood) drawNail(x0 + (x1 - x0) * move, y0 + (y1 - y0) * move);
+      else drawCarrot(x0 + (x1 - x0) * move, y0 + (y1 - y0) * move, 1);
     }
+  } else if (v.kind === "bigadd") {
+    // both numbers as tens sticks and loose ones; the hint lights up the tens, then the ones
+    const groups = [v.a, v.b], gw = n => Math.floor(n / 10) * 16 + Math.ceil((n % 10) / 2) * 15, total = gw(v.a) + gw(v.b) + 60;
+    let x = cx - total / 2;
+    groups.forEach((n, gi) => {
+      const tens = Math.floor(n / 10), ones = n % 10;
+      for (let t = 0; t < tens; t++) {
+        rr(x + t * 16, cy - 32, 12, 64, 3); fillStroke(h > 0 ? "#ffd84a" : "#d9a066", 2);
+        ctx.strokeStyle = "rgba(90,50,20,.45)"; ctx.lineWidth = 1;
+        for (let k = 1; k < 10; k++) { ctx.beginPath(); ctx.moveTo(x + t * 16 + 1, cy - 32 + k * 6.4); ctx.lineTo(x + t * 16 + 11, cy - 32 + k * 6.4); ctx.stroke(); }
+      }
+      const ox = x + tens * 16 + 4;
+      for (let o = 0; o < ones; o++) circ(ox + Math.floor(o / 2) * 15 + 5, cy - 20 + (o % 2) * 16 + 14, 6, h > 0.5 ? "#7fc3ff" : "#c98a4b", 1.6);
+      x += gw(n);
+      if (!gi) { ctx.font = `bold 32px ${UI_FONT}`; ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+", x + 26, cy + 2); x += 60; }
+    });
+    ctx.font = `bold 15px ${UI_FONT}`; ctx.fillStyle = "#8a7560"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Zehner-Stäbe und Einer", cx, cy + 50);
   } else if (v.kind === "partwhole") {
     const top = [cx, cy - 34], kids = [[cx - 90, cy + 34], [cx + 90, cy + 34]];
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3;
@@ -3167,6 +3850,11 @@ function drawCarrot(x, y, s) {
   ctx.restore();
 }
 
+function drawNail(x, y) {
+  ctx.beginPath(); ctx.moveTo(x - 1.5, y - 6); ctx.lineTo(x + 1.5, y - 6); ctx.lineTo(x, y + 9); ctx.closePath(); fillStroke(PAL.steel, 1.4);
+  ell(x, y - 7, 5, 2, PAL.steelLight, 1.4);
+}
+
 function drawItemIcon(name, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   switch (name) {
@@ -3187,6 +3875,23 @@ function drawItemIcon(name, x, y, s = 1) {
       ctx.save(); ctx.rotate(0.6);
       ctx.beginPath(); ctx.rect(-2.2, -4, 4.4, 17); fillStroke(PAL.wood, 1.6);
       rr(-9, -11, 18, 8, 2); fillStroke(PAL.steel, 1.8); ctx.restore(); break;
+    case "Honig":
+      rr(-8, -5, 16, 15, 4); fillStroke("#f2b632", 1.8); ctx.beginPath(); ctx.rect(-9, -8, 18, 4); fillStroke("#c98a1a", 1.4);
+      ell(3, 3, 3, 4, "#ffd84a", 1); break;
+    case "Säge":
+      ctx.save(); ctx.rotate(-0.5);
+      ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(12, -4); ctx.lineTo(12, 2); ctx.lineTo(-6, 4); ctx.closePath(); fillStroke(PAL.steelLight, 1.6);
+      ctx.beginPath(); for (let i = 0; i < 6; i++) { ctx.moveTo(-5 + i * 3, 3.6 - i * 0.3); ctx.lineTo(-3.5 + i * 3, 6 - i * 0.3); } ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1; ctx.stroke();
+      rr(-13, -6, 8, 12, 2.5); fillStroke(PAL.wood, 1.6); ctx.restore(); break;
+    case "Axt":
+      ctx.save(); ctx.rotate(0.5);
+      ctx.beginPath(); ctx.rect(-1.8, -9, 3.6, 21); fillStroke(PAL.wood, 1.5);
+      ctx.beginPath(); ctx.moveTo(1, -9); ctx.lineTo(9, -12); ctx.quadraticCurveTo(12, -6, 9, 0); ctx.lineTo(1, -3); ctx.closePath(); fillStroke(PAL.steel, 1.6); ctx.restore(); break;
+    case "Dechsel":
+      ctx.save(); ctx.rotate(0.5);
+      ctx.beginPath(); ctx.rect(-1.8, -8, 3.6, 20); fillStroke(PAL.wood, 1.5);
+      ctx.beginPath(); ctx.moveTo(-2, -10); ctx.lineTo(4, -10); ctx.quadraticCurveTo(12, -9, 12, -2); ctx.lineTo(8, -2); ctx.quadraticCurveTo(8, -6, 2, -6); ctx.lineTo(-2, -6); ctx.closePath(); fillStroke(PAL.steel, 1.6);
+      ctx.restore(); break;
     case "Apfel": circ(0, 2, 9, "#e2433a", 1.8); ell(3, -8, 4, 2, "#3f9a4a", 1.2, -0.5); dot(-3, -1, 2, "#ff9a90"); break;
     case "Seil":
       for (const r of [10, 7, 4]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#d9b26a"; ctx.lineWidth = 2.5; ctx.stroke(); } break;
@@ -3545,7 +4250,7 @@ function drawWorld(sc, withPlayer) {
     return { y: ny + (n.h || 1) - 1, draw: () =>
       n.look === "dragon" ? drawDragon((n.x + 1) * TILE, (n.y + 1) * TILE)
       : n.look === "fox"  ? drawFox(nx * TILE + 24, ny * TILE + 24, n.dir || "left")
-      : n.animal          ? ANIMAL_ART[n.look](nx * TILE + 24, ny * TILE + 24, n.face || 1)
+      : n.animal          ? (ANIMAL_ART[n.look](nx * TILE + 24, ny * TILE + 24, n.face || 1), n.thief && drawItemIcon(n.thief, nx * TILE + 38, ny * TILE + 30, 0.85))
                           : drawPerson(nx * TILE + 24, ny * TILE + 24, n.look, n.dir || "down") };
   });
   if (withPlayer) { const spot = heroSpot(); drawables.push({ y: spot.y, draw: () => drawHero(spot) }); }
@@ -3553,7 +4258,7 @@ function drawWorld(sc, withPlayer) {
   if (sc.sword) drawables.push({ y: sc.sword[1], draw: () => drawSwordStone(sc) });
   if (withPlayer) drawWorldCoins(sc);
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
-  if (sc.dark) drawDarkOverlay(); else if (sc.glade) drawSunbeams(sc); else if (sc.forest) drawFireflies();
+  if (sc.dark) drawDarkOverlay(); else if (sc.dim) { drawDimOverlay(); drawFireflies(); } else if (sc.glade) drawSunbeams(sc); else if (sc.forest) drawFireflies();
   if (withPlayer) drawEagle();
   if (withPlayer && has("Laterne") && (sc.forest || sc.cave)) {   // warm lantern glow
     const px = (player.fromX + (player.x - player.fromX) * player.t) * TILE + 24;
