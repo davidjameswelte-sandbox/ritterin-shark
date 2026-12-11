@@ -197,6 +197,19 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
   (pikeperch). Each sells for 1 Taler.
 
+### Die Drachenhöhle (`lair`)
+
+- No changes: it stays as it is.
+
+### Finsterwald (`darkForest`), the locked iron gate
+
+- **A little werewolf peeks out.** After Shark tries to open the locked gate (today she only
+  gets "Das Tor ist fest verschlossen."), a little werewolf peeks out from between the trees
+  behind the gate, then ducks back. It foreshadows the werewolves of the end game (section 1)
+  without being too scary: only eyes and ears, or a small head, for a moment.
+- *Still open:* only the first time she tries the gate, or every time; any sound (a soft growl
+  or a howl in the distance).
+
 ## 6. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
