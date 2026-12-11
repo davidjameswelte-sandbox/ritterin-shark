@@ -171,8 +171,8 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **The Wildschwein charges.** If Shark gets too close to the wild boar, it runs at her, bumps
   her and knocks her back one square. Harmless (no damage, nothing lost), just a surprise, with a
   bump sound and maybe a little grunt. It should not knock her into water or off the screen;
-  if the square behind her is blocked, she just gets a wobble. *Still open:* only this boar, or
-  every Wildschwein in the game (there are also boars in the Dämmerlichtung and the Hohe Tannen).
+  if the square behind her is blocked, she just gets a wobble. **Every Wildschwein in the game
+  does this**: also the boars in the Dämmerlichtung, the Hohe Tannen and the Felsensteig.
 
 ## 6. Later, not now
 
