@@ -156,8 +156,9 @@ Today: three shops along the top (Schmiede, Krämerladen, Zuckerlgeschäft), a f
 middle, two houses at the bottom, and only the three shopkeepers as people.
 
 - **More shops.** The two planned outfit shops (section 3: Schneiderei and the hat and
-  accessories shop) could take the place of the two houses at the bottom. *Still open:* any
-  other shops besides those two.
+  accessories shop) could take the place of the two houses at the bottom. **Plus a fishmonger
+  ("Fischerei"/Fischhändler)** that sells a fishing rod and buys fish for 1 Taler each (see Am
+  Drachenberg). *Still open:* where the fishery goes on the square.
 - **More people:** **some children playing by the fountain**, plus Mama with Valeria Isabella
   browsing after Shark's first goodbye (see Litschgraben). *Still open:* the children's names
   and what they say, and whether there should be other townsfolk too.
@@ -173,6 +174,15 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   bump sound and maybe a little grunt. It should not knock her into water or off the screen;
   if the square behind her is blocked, she just gets a wobble. **Every Wildschwein in the game
   does this**: also the boars in the Dämmerlichtung, the Hohe Tannen and the Felsensteig.
+
+### Am Drachenberg (`forest`)
+
+- **Fishing in the pond.** With the fishing rod from the new fishery on the Gföhl market, Shark
+  can fish in the little pond here and pull out fish. She sells any fish she catches at the
+  fishery for **1 Taler each**. Another way to earn Taler, like the wishing well.
+- *Still open:* the rod's price; how fishing works (a small maths question per fish, or a
+  timing game like waiting for a bite and tapping at the right moment); whether there's a limit
+  on fish per visit or per day; whether there are different fish.
 
 ## 6. Later, not now
 
