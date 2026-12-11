@@ -140,7 +140,8 @@ Going through the game area by area, starting at the beginning.
 ### Gföhl (`village`), the first town screen
 
 - **Add a church with a cross on top**, as a building of its own: it does not replace any of the
-  houses. It goes in the open grass. *Still open:* whether anyone is there.
+  houses. It goes in the open grass. **A priest stands out front.** *Still open:* his name and
+  what he says.
 
 - **Old storylines here too:** Bäckerin Berta (the bridges in the Flussdorf), Ritter Bruno (the
   Freundliche Burg) and Zauberin Willa (three gates and three bridges) mention the earlier
