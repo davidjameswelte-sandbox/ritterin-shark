@@ -130,8 +130,11 @@ Going through the game area by area, starting at the beginning.
   - Daddy: "Wir sind so stolz auf dich, [name]! Folge dem Weg nach Norden. Und komm zum
     Abendessen wieder heim!"
   - Also drop Daddy's line about the Freundliche Burg and the Flussdorf from his normal talk.
-- **No exit to the south yet:** the wishing well clearing (section 2) needs a new path out of
-  the bottom of this screen.
+- **A path south to the wishing well (section 2), overgrown at first.** Add a path out of the
+  bottom of this screen. It is blocked by brambles and bushes, so Shark can't reach the well
+  right away. *Still open:* how it gets cleared. Ideas: Jack's spare axe (she already gets it
+  in the tool hunt), a pair of garden shears from a shop, or Daddy clearing it at a later story
+  step while he works in the garden.
 
 ## 6. Later, not now
 
