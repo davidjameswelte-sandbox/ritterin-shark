@@ -187,11 +187,11 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **A one-square wooden dock** sticks out into the pond. Shark stands on it to fish (fishing
   only works from the dock).
 - **The rod costs 5 Taler.**
-- **Limit: 10 fish.** The fishery buys up to 10 fish. After she has sold 10, the fishmonger says
-  they have enough fish for today.
-- *Still open:* what "today" means, since the game has no days (a real calendar day on the
-  device, or until a later story step, or a fixed limit of 10 for the whole game); which of the
-  five fish she gets (random?).
+- **Limit: 10 fish per game in total.** The fishery buys up to 10 fish. After she has sold 10,
+  the fishmonger says they have enough fish (for good; it does not reset).
+- **A "no fishing" sign ("Angeln verboten") next to the dock.** *Still open:* what it is for (a
+  joke she can ignore, a sign that only goes up after the 10th fish, or something else).
+- *Still open:* which of the five fish she gets (random?).
 - **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
   (pikeperch). Each sells for 1 Taler.
