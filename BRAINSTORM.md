@@ -65,8 +65,11 @@ So Shark can earn enough to buy everything in the shops (including the new ones 
   Litschgraben).
 - **The well:** a classic wishing well: round stone wall, a little wooden roof, a rope and a
   bucket, moss and flowers around the base.
-- **The questions:** bonus questions she can answer as often as she likes. Each right answer
-  pays Taler, harder questions pay more. She could pick easy, medium or hard.
+- **The questions:** bonus questions she can answer as often as she likes. She picks a level
+  each time:
+  - **Easy:** adding and taking away under 20, **1 Taler** per right answer.
+  - **Medium:** additions with answers up to 60 (like the tool thieves), **2 Taler**.
+  - **Hard:** the times tables, **3 Taler**.
 - **The audience:** lots of cute animals watch her: a squirrel in the trees, songbirds cheeping
   and singing on the well's roof, a rabbit nibbling the grass, maybe a hedgehog or a deer at the
   edge of the clearing.
