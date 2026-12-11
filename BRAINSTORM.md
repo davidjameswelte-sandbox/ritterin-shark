@@ -1,0 +1,86 @@
+# Brainstorm: ideas for later
+
+Notes from a planning session on 11 December 2026. **None of this is built yet.**
+Nothing gets built until the owner says "build it": plan first, then wait for the go-ahead.
+
+Already in the game (for context): the crossroads west of Heidi's farm, Oso's Honiglichtung,
+Opie's Tischlerei, Jack's forest with the tool hunt, and the fallen tree in the Dämmerlichtung
+(see README.md).
+
+## 1. The end game: the Frost Giant
+
+The finale ties up the loose threads: the sold-out hammer, the boarded-up end of the
+Diamantentunnel, and the locked iron gate to the Finsterwald.
+
+1. **The hammer.** Shark gets the hammer from Schmied Sepp's Schmiede (it is listed as sold out
+   today). *Still open:* how and when it comes back or how she earns it.
+2. **The diamond key.** With the hammer she breaks through the boarded-up end of the
+   Diamantentunnel. Deep inside she finds a sparkling **diamond key**, guarded by one last
+   tricky riddle.
+3. **The Finsterwald gate.** The diamond key opens the scary iron gate. Behind it the screens
+   get colder and snowier as she climbs into the mountains.
+4. **She goes alone.** Shark sets off bravely on her own.
+5. **The Frost Giant.** He has frozen the land (for example the river) because he is lonely and
+   cold up in the mountains and nobody ever visits him. He is not evil.
+6. **The fight: three rounds of maths, each harder than the last.** She starts alone, and the
+   giant shrugs off her first answers. As it gets harder, her friends arrive one by one and each
+   one helps in their own way. Ideas so far:
+   - **Jack** chops a path through the giant's ice wall, which gives her a bonus hint.
+   - **Oso** charges in with a roar (or slows the giant down with honey), which gives her extra
+     time or a second try.
+   - **Opie and Jack** could build her a wooden shield together.
+   - **The squirrel and the magpie** could distract the giant.
+   - **Funki the dragon** swoops in for the last round. His fire melts the giant's ice armour,
+     so her final, hardest answer wins.
+7. **The giant becomes a friend** (chosen over a proper defeat), just as Funki did.
+8. **The ending: a big feast in Gföhl.** Everyone gathers together: Oso brings honey, Heidi brings
+   vegetables, Funki warms the giant by the fire, and Mama, Papa, Valeria Isabella, the
+   shopkeepers, Franz, Opie, Jack and the animals are all there. The snow melts, the river flows
+   again, and the credits roll over the feast. This is the final screen.
+
+*Still open:* the giant's name, what maths each round covers, the hammer.
+
+## 2. The wishing well: a side quest for extra Taler
+
+So Shark can earn enough to buy everything in the shops (including the new ones below).
+
+- **Where:** a small, quiet clearing just **south of the start screen** (Shark's home in
+  Litschgraben).
+- **The well:** a classic wishing well: round stone wall, a little wooden roof, a rope and a
+  bucket, moss and flowers around the base.
+- **The questions:** bonus questions she can answer as often as she likes. Each right answer
+  pays Taler, harder questions pay more. She could pick easy, medium or hard.
+- **The audience:** lots of cute animals watch her: a squirrel in the trees, songbirds cheeping
+  and singing on the well's roof, a rabbit nibbling the grass, maybe a hedgehog or a deer at the
+  edge of the clearing.
+- **When she gets one right, they cheer:** the birds flutter up singing, the squirrel does a
+  little spin, the rabbit hops about, and the Taler splash into the well with a sparkle.
+- Note: today the Taler total is balanced to exactly what the shops cost (42). The well breaks
+  that on purpose, so prices for the new shops can be higher.
+
+## 3. Two new shops in Gföhl, for outfits
+
+On the market square with the Schmiede, Krämerladen and Zuckerlgeschäft. What she buys should
+show on Shark, like the cape and ribbon do today.
+
+1. **Die Schneiderei** (tailor): capes, dresses and tunics in different colours, with a royal
+   cloak as the priciest item.
+2. **A hat and accessories shop:** helmets with plumes, a crown, a flower wreath, a shield with
+   a new crest.
+
+## 4. Later, not now
+
+- **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
+  long packed lines, a few very large functions such as drawing the knight). Plan: keep drawing
+  in code, but split big functions into smaller named parts (like drawHelmet, drawTail) and
+  give the numbers names. Sprite images were considered and rejected, because the art would
+  have to be AI-generated and keeping one style consistent is hard.
+- **The next game, after this prototype:** a game for many students, with user logins, a
+  database and cloud save games. Overview only so far:
+  - a game framework such as Phaser for the browser game,
+  - a ready-made backend such as Supabase or Firebase for accounts, saves and hosting,
+  - a teacher side: classes, child-friendly logins (picture password or class code, no email),
+    and a view of each child's progress,
+  - privacy: children's data in Austria falls under GDPR, so collect as little as possible,
+    host in the EU, and check consent with the schools.
+  - Start small: one class, simple logins and cloud saves.
