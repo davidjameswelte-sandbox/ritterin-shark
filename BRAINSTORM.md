@@ -189,8 +189,9 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **The rod costs 5 Taler.**
 - **Limit: 10 fish per game in total.** The fishery buys up to 10 fish. After she has sold 10,
   the fishmonger says they have enough fish (for good; it does not reset).
-- **A "no fishing" sign ("Angeln verboten") next to the dock.** *Still open:* what it is for (a
-  joke she can ignore, a sign that only goes up after the 10th fish, or something else).
+- **A "no fishing" sign ("Angeln verboten") next to the dock**, there all the time from the
+  start (a cheeky contrast; she can fish anyway). *Still open:* whether reading it adds a joke
+  such as "...außer für Ritterinnen".
 - *Still open:* which of the five fish she gets (random?).
 - **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
