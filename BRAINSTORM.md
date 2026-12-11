@@ -132,9 +132,10 @@ Going through the game area by area, starting at the beginning.
   - Also drop Daddy's line about the Freundliche Burg and the Flussdorf from his normal talk.
 - **A path south to the wishing well (section 2), overgrown at first.** Add a path out of the
   bottom of this screen. It is blocked by brambles and bushes, so Shark can't reach the well
-  right away. *Still open:* how it gets cleared. Ideas: Jack's spare axe (she already gets it
-  in the tool hunt), a pair of garden shears from a shop, or Daddy clearing it at a later story
-  step while he works in the garden.
+  right away. **Daddy clears it** while he works in the garden, so it opens up later in the
+  story. It must not distract from the main adventure of finding the dragon, so it opens only
+  after Shark has befriended Funki (`state.dragonFriend`). Daddy can mention it, e.g. that he
+  has cleared the old path to the wishing well.
 
 ## 6. Later, not now
 
