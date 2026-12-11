@@ -125,7 +125,7 @@ Going through the game area by area, starting at the beginning.
 - **Shorter opening talk.** The intro is too long. Mama and Daddy should only say that they are
   proud of her and that she is setting off on an adventure to the north. Leave out the old
   storylines (the three gates of the Freundliche Burg, the three bridges in the Flussdorf, the
-  family signet ring). Proposed lines:
+  family signet ring). Agreed lines:
   - Mama: "Guten Morgen, mein Schatz! Heute beginnt dein großes Abenteuer."
   - Daddy: "Wir sind so stolz auf dich, [name]! Folge dem Weg nach Norden. Und komm zum
     Abendessen wieder heim!"
