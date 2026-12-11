@@ -182,7 +182,10 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   fishery for **1 Taler each**. Another way to earn Taler, like the wishing well.
 - *Still open:* the rod's price; how fishing works (a small maths question per fish, or a
   timing game like waiting for a bite and tapping at the right moment); whether there's a limit
-  on fish per visit or per day; whether there are different fish.
+  on fish per visit or per day.
+- **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
+  (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
+  (pikeperch). Each sells for 1 Taler.
 
 ## 6. Later, not now
 
