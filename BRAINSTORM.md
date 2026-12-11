@@ -83,10 +83,12 @@ So Shark can earn enough to buy everything in the shops (including the new ones 
 On the market square with the Schmiede, Krämerladen and Zuckerlgeschäft. What she buys should
 show on Shark, like the cape and ribbon do today.
 
-1. **Die Schneiderei** (tailor): capes, dresses and tunics in different colours, with a royal
-   cloak as the priciest item.
-2. **A hat and accessories shop:** helmets with plumes, a crown, a flower wreath, a shield with
-   a new crest.
+Prices stay at 10 Taler or less (paying with change is built for that).
+
+1. **Die Schneiderei** (tailor), run by **Schneiderin Gerti**:
+   Blaues Kleid 6, Grüne Tunika 6, Rosa Umhang 8, Königsmantel (royal cloak) 10.
+2. **Die Hutmacherei** (hats and accessories), run by **Hutmacher Ferdl**:
+   Blumenkranz 4, Federhelm 7, Neues Wappen (a new crest for her shield) 8, Krone 10.
 
 ## 4. Omi, the wise old woman in the mushroom clearing
 
