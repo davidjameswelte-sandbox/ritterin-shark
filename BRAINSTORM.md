@@ -137,6 +137,11 @@ Going through the game area by area, starting at the beginning.
   after Shark has befriended Funki (`state.dragonFriend`). Daddy can mention it, e.g. that he
   has cleared the old path to the wishing well.
 
+### Gföhl (`village`), the first town screen
+
+- **Add a church with a cross on top.** *Still open:* where (it could replace one of the three
+  houses, e.g. the bottom-right one, or go in the open grass) and whether anyone is there.
+
 ## 6. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
