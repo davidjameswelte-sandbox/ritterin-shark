@@ -162,6 +162,18 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   browsing after Shark's first goodbye (see Litschgraben). *Still open:* the children's names
   and what they say, and whether there should be other townsfolk too.
 
+### Waldviertel (`forestSouth`)
+
+- No changes: it stays as it is.
+
+### Tiefer Wald (`forestMid`)
+
+- **The Wildschwein charges.** If Shark gets too close to the wild boar, it runs at her, bumps
+  her and knocks her back one square. Harmless (no damage, nothing lost), just a surprise, with a
+  bump sound and maybe a little grunt. It should not knock her into water or off the screen;
+  if the square behind her is blocked, she just gets a wobble. *Still open:* only this boar, or
+  every Wildschwein in the game (there are also boars in the Dämmerlichtung and the Hohe Tannen).
+
 ## 6. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
