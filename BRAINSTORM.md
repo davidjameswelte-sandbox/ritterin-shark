@@ -171,6 +171,8 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   Valeria Isabella browsing after Shark's first goodbye (see Litschgraben).
   - **Hänsel says:** "My stepmommy is taking us on a hike into the forest today." In German:
     "Meine Stiefmama macht heute mit uns eine Wanderung in den Wald!" (a wink at the fairy tale).
+  - **Gretel says** she is excited about the hike today. In German, for example: "Ich freu mich
+    schon so auf unsere Wanderung heute!"
 
 ### Waldviertel (`forestSouth`)
 
