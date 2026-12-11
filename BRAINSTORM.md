@@ -142,6 +142,22 @@ Going through the game area by area, starting at the beginning.
 - **Add a church with a cross on top.** *Still open:* where (it could replace one of the three
   houses, e.g. the bottom-right one, or go in the open grass) and whether anyone is there.
 
+- **Old storylines here too:** Bäckerin Berta (the bridges in the Flussdorf), Ritter Bruno (the
+  Freundliche Burg) and Zauberin Willa (three gates and three bridges) mention the earlier
+  adventures. *Still open:* cut these too, like the opening talk at home?
+
+### Gföhl – Marktplatz (`market`)
+
+Today: three shops along the top (Schmiede, Krämerladen, Zuckerlgeschäft), a fountain in the
+middle, two houses at the bottom, and only the three shopkeepers as people.
+
+- **More shops.** The two planned outfit shops (section 3: Schneiderei and the hat and
+  accessories shop) could take the place of the two houses at the bottom. *Still open:* any
+  other shops besides those two.
+- **More people** to make the square busy, for example a few townsfolk around the fountain or
+  looking at the stalls, plus Mama with Valeria Isabella browsing after Shark's first goodbye
+  (see Litschgraben). *Still open:* who they are and what they say.
+
 ## 6. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
