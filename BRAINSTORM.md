@@ -106,7 +106,26 @@ A side quest during Jack's tool hunt.
 - *Still open:* what happens if she picks too many: Omi hands back the extras ("ein paar zu
   viel"), or the game stops her at the right number.
 
-## 5. Later, not now
+## 5. Screen-by-screen walkthrough (in progress)
+
+Going through the game area by area, starting at the beginning.
+
+### Litschgraben (Zuhause, `home`), the start screen
+
+- **Rename Papa to Daddy.** "Papa" appears twice in index.html (his name tag and one line),
+  and once in these notes (the feast). *Still open:* whether Mama stays Mama.
+- **People move around as the story goes on** (so the world feels lived in). The moves are tied
+  to **steps in the story**, not to real time passing. Ideas so far:
+  - After Shark leaves home for the first time: **Daddy** works in the vegetable garden at home
+    (kneeling or with a watering can, new lines about his vegetables), and **Mama with Valeria
+    Isabella** browses the shops on the Gföhl market square (could tie in with the planned
+    tailor). Mama's intro speech still plays at home first; she only moves after that goodbye.
+  - Later steps (ideas, not decided): after the dragon, Mama back home cooking dinner and Daddy
+    at the forge; Franz bringing cheese to market; Oso visiting town after the feast.
+- **No exit to the south yet:** the wishing well clearing (section 2) needs a new path out of
+  the bottom of this screen.
+
+## 6. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
   long packed lines, a few very large functions such as drawing the knight). Plan: keep drawing
