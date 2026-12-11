@@ -3,6 +3,12 @@
 Notes from a planning session on 11 December 2026. **None of this is built yet.**
 Nothing gets built until the owner says "build it": plan first, then wait for the go-ahead.
 
+**Spelling fix to do:** the carpenter's name is **Opi**, not "Opie". The game (index.html, about
+22 places, including the code names `opieTalk`, `opieNpc`, `makeOpiePuzzle` and the quest id
+`"opie"`) and README.md still say "Opie" and need changing. If the quest id is renamed, old saves
+must still load: map `"opie"` to the new id in `cleanSave`. These notes still say "Opie" below;
+read it as Opi.
+
 Already in the game (for context): the crossroads west of Heidi's farm, Oso's Honiglichtung,
 Opie's Tischlerei, Jack's forest with the tool hunt, and the fallen tree in the Dämmerlichtung
 (see README.md).
