@@ -161,9 +161,9 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **More shops.** The two planned outfit shops (section 3: Schneiderei and the hat and
   accessories shop) could take the place of the two houses at the bottom. The **fishery** goes
   next to the river instead (see the Gföhl screen above).
-- **More people:** **some children playing by the fountain**, plus Mama with Valeria Isabella
-  browsing after Shark's first goodbye (see Litschgraben). *Still open:* the children's names
-  and what they say, and whether there should be other townsfolk too.
+- **More people:** **two children playing by the fountain, a boy and a girl: Hänsel and Gretel**
+  (e.g. playing tag and cheering "Die Ritterin ist da!" when Shark comes by), plus Mama with
+  Valeria Isabella browsing after Shark's first goodbye (see Litschgraben).
 
 ### Waldviertel (`forestSouth`)
 
