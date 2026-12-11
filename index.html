@@ -2102,11 +2102,11 @@ function worldTap(px, py, drag = false) {
   if (!drag) {
     let npc = liveNpcs(sc).find(n => px >= n.x * TILE && px < (n.x + (n.w || 1)) * TILE && py >= n.y * TILE - 16 && py < (n.y + (n.h || 1)) * TILE);
     if (!npc && t === "U") npc = sc.npcs.find(n => n.shop && Math.abs(n.x - x) <= 2 && Math.abs(n.y - y) <= 2);   // tapping a shop means its shopkeeper
-    if (!npc && "Ia".includes(t) || (!npc && t === "W" && tileAt(player.x, player.y) === "I")) {
+    const mark = (mx, my) => ({ x: mx * TILE + 24, y: my * TILE + 24, t: 0 });
+    if (!npc && ("Ia".includes(t) || (t === "W" && tileAt(player.x, player.y) === "I"))) {
       if (t === "a") { state.walk = { tiles: wellTiles(), mark: mark(x, y) }; return; }
       if (tileAt(player.x, player.y) === "I" && !player.moving) return startFishing();
     }
-    const mark = (mx, my) => ({ x: mx * TILE + 24, y: my * TILE + 24, t: 0 });
     if (npc) { state.walk = { npc, mark: mark(npc.x + ((npc.w || 1) - 1) / 2, npc.y + ((npc.h || 1) - 1) / 2) }; return; }
     if (sc.crossing && t === "W") {
       const [sx, sy] = sc.crossing[player.x > sc.crossing.cols[1] ? "east" : "west"];
