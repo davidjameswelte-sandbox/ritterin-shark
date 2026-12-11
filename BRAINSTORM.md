@@ -184,8 +184,12 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   One of the numbers is lit up (a different one each time). She must press the action key (or
   tap) exactly while that number is showing to pull the fish out. Too early or too late and the
   fish gets away; she can simply try again.
-- *Still open:* the rod's price; whether there's a limit on fish per visit or per day; which of
-  the five fish she gets (random?).
+- **The rod costs 5 Taler.**
+- **Limit: 10 fish.** The fishery buys up to 10 fish. After she has sold 10, the fishmonger says
+  they have enough fish for today.
+- *Still open:* what "today" means, since the game has no days (a real calendar day on the
+  device, or until a later story step, or a fixed limit of 10 for the whole game); which of the
+  five fish she gets (random?).
 - **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
   (pikeperch). Each sells for 1 Taler.
