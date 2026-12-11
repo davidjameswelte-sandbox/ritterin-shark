@@ -169,6 +169,8 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **More people:** **two children playing by the fountain, a boy and a girl: Hänsel and Gretel**
   (e.g. playing tag and cheering "Die Ritterin ist da!" when Shark comes by), plus Mama with
   Valeria Isabella browsing after Shark's first goodbye (see Litschgraben).
+  - **Hänsel says:** "My stepmommy is taking us on a hike into the forest today." In German:
+    "Meine Stiefmama macht heute mit uns eine Wanderung in den Wald!" (a wink at the fairy tale).
 
 ### Waldviertel (`forestSouth`)
 
