@@ -194,7 +194,7 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
 - **A "no fishing" sign ("Angeln verboten") next to the dock**, there all the time from the
   start (a cheeky contrast; she can fish anyway). *Still open:* whether reading it adds a joke
   such as "...außer für Ritterinnen".
-- *Still open:* which of the five fish she gets (random?).
+- **Each catch is a random one of the five fish**, all equally likely.
 - **Five kinds of fish**, all found in the Waldviertel (famous for its carp ponds): **Karpfen**
   (carp), **Bachforelle** (brown trout), **Hecht** (pike), **Schleie** (tench) and **Zander**
   (pikeperch). Each sells for 1 Taler.
