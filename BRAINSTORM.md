@@ -184,6 +184,8 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   One of the numbers is lit up (a different one each time). She must press the action key (or
   tap) exactly while that number is showing to pull the fish out. Too early or too late and the
   fish gets away; she can simply try again.
+- **A one-square wooden dock** sticks out into the pond. Shark stands on it to fish (fishing
+  only works from the dock).
 - **The rod costs 5 Taler.**
 - **Limit: 10 fish.** The fishery buys up to 10 fish. After she has sold 10, the fishmonger says
   they have enough fish for today.
