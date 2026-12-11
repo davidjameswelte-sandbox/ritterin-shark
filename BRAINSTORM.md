@@ -6,7 +6,7 @@ Nothing gets built until the owner says "build it": plan first, then wait for th
 **Spelling fix to do:** the carpenter's name is **Opi**, not "Opie". The game (index.html, about
 22 places, including the code names `opieTalk`, `opieNpc`, `makeOpiePuzzle` and the quest id
 `"opie"`) and README.md still say "Opie" and need changing. If the quest id is renamed, old saves
-must still load: map `"opie"` to the new id in `cleanSave`. These notes still say "Opie" below;
+must still load: map `"opie"` to the new id in `cleanSave`. These notes still say "Opie" in places;
 read it as Opi.
 
 Already in the game (for context): the crossroads west of Heidi's farm, Oso's Honiglichtung,
@@ -30,6 +30,7 @@ Diamantentunnel, and the locked iron gate to the Finsterwald.
      Frost Giant's mountain, there are **werewolves** in the forest. The player (the owner's
      daughter) is afraid of werewolves in real life, so this part is about Shark overcoming her
      fear to get through. The owner sees it as a good challenge for her.
+   - **Omi's courage potion** (section 4) helps here: Shark drinks it when her fear is biggest.
    - Ideas to shape it (not decided): keep the werewolves spooky but not gory or too frightening;
      let Shark say out loud that she is scared and choose to keep going; give her a way to be
      brave (for example answering questions to light her lantern, or standing her ground so the
@@ -84,7 +85,28 @@ show on Shark, like the cape and ribbon do today.
 2. **A hat and accessories shop:** helmets with plumes, a crown, a flower wreath, a shield with
    a new crest.
 
-## 4. Later, not now
+## 4. Omi, the wise old woman in the mushroom clearing
+
+A side quest during Jack's tool hunt.
+
+- **Where:** in the Pilzwinkel (`woodNW`), the mushroom forest northwest of Jack's. One corner
+  becomes a proper mushroom clearing where Omi lives.
+- **Omi:** an old wise woman with a shawl, a walking stick and a basket.
+- **Her question:** a subtraction story whose answer is between 2 and 10, new each game, with
+  hints like the other puzzles. For example: "Ich hatte 15 Pilze im Korb, aber 8 sind unterwegs
+  herausgefallen. Wie viele sind noch drin? So viele brauche ich von dir!" The answer is how
+  many mushrooms she wants.
+- **Picking:** after answering, Shark picks mushrooms in the clearing (action key or tap). A
+  small counter shows how many she has; picked mushrooms disappear. The clearing always has more
+  mushrooms than the largest possible answer, so she has to count carefully.
+- **The reward:** with the right number, Omi brews a **magic courage potion** from the mushrooms
+  ("Wenn du einmal große Angst hast, trink einen Schluck"). It goes in Shark's bag and is used
+  later against her fear of the werewolves in the Finsterwald (section 1).
+- Saved like the other quests and counts toward the percentage.
+- *Still open:* what happens if she picks too many: Omi hands back the extras ("ein paar zu
+  viel"), or the game stops her at the right number.
+
+## 5. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
   long packed lines, a few very large functions such as drawing the knight). Plan: keep drawing
