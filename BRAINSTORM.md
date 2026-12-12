@@ -462,6 +462,14 @@ Decisions per character go below as we discuss them.
   of soup on his shirt. No window or overturned chair. His line: "Ich hab doch nur ein bisschen
   gezappelt... jetzt muss ich draußen warten."
 
+### 24. Das Donauweibchen
+
+- **Another new screen in the tool-hunt forest: a small lake.** The Donauweibchen, a half-fish
+  maiden, sits on a mossy rock in the middle of the lake, combing her long green hair.
+  Proposed line: "Ich bin das Donauweibchen. Ich singe für die Fische."
+- *Still open:* whether tools can be hidden on the lake screen (the other special screens,
+  Bremen and the crow's clearing, are not hiding places).
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
