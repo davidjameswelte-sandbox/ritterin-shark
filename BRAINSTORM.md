@@ -1,13 +1,14 @@
 # Brainstorm: ideas for later
 
-Notes from a planning session on 11 December 2026. **None of this is built yet.**
-Nothing gets built until the owner says "build it": plan first, then wait for the go-ahead.
+Notes from planning sessions on 11 December 2026. Nothing gets built until the owner says
+"build it": plan first, then wait for the go-ahead.
 
-**Spelling fix to do:** the carpenter's name is **Opi**, not "Opie". The game (index.html, about
-22 places, including the code names `opieTalk`, `opieNpc`, `makeOpiePuzzle` and the quest id
-`"opie"`) and README.md still say "Opie" and need changing. If the quest id is renamed, old saves
-must still load: map `"opie"` to the new id in `cleanSave`. These notes still say "Opie" in places;
-read it as Opi.
+**Built on 11 December 2026 (now in the game):** the Opi spelling, Daddy, the shorter opening,
+people moving after the first goodbye, the overgrown path and the wishing well (section 2), the
+church with Pfarrer Josef, the fishery and fishing, Hänsel and Gretel, the two outfit shops
+(section 3), the charging boars, Omi and the courage potion (section 4), and the werewolf at the
+Finsterwald gate. Everything in the walkthrough (section 5) is built. **Still to build: the end
+game (section 1).** The courage potion is in Shark's bag but does nothing until then.
 
 Already in the game (for context): the crossroads west of Heidi's farm, Oso's Honiglichtung,
 Opie's Tischlerei, Jack's forest with the tool hunt, and the fallen tree in the Dämmerlichtung
