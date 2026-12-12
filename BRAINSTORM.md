@@ -379,6 +379,14 @@ Decisions per character go below as we discuss them.
 
 - **Skipped** (not added).
 
+### 10. Reineke Fuchs
+
+- **Look:** a darker, sly fox with darker red fur, a sly grin and a little feathered hat, so he
+  looks different from friendly Fuchs Flocke at the Drachenberg.
+- **He is one of the thieves who stole Jack's tools** (alongside or instead of the squirrel and
+  the magpie). *Still open:* whether he becomes a third thief (one thief per tool) or replaces
+  one of the two; his lines when Shark finds him.
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
