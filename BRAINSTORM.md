@@ -369,8 +369,7 @@ Decisions per character go below as we discuss them.
 - In a field nearby, **the lying goat** fibs that he can't look at another leaf because he has
   eaten too much: "Ich bin so satt, ich mag kein Blatt! Mäh!"
 - **Five riddles, five coins:** each right answer pops out 1 Taler, five times per game in total;
-  after that the Goldesel is done (saved). Riddles: a mix of what she already knows (default
-  unless the owner says otherwise).
+  after that the Goldesel is done (saved). **Riddles: the times tables.**
 
 ## 7. Later, not now
 
