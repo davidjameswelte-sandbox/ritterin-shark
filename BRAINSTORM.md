@@ -383,9 +383,11 @@ Decisions per character go below as we discuss them.
 
 - **Look:** a darker, sly fox with darker red fur, a sly grin and a little feathered hat, so he
   looks different from friendly Fuchs Flocke at the Drachenberg.
-- **He is one of the thieves who stole Jack's tools** (alongside or instead of the squirrel and
-  the magpie). *Still open:* whether he becomes a third thief (one thief per tool) or replaces
-  one of the two; his lines when Shark finds him.
+- **He is the third thief of Jack's tools.** The squirrel and the magpie stay; with Reineke there
+  are three thieves, **one per tool** (which thief has which tool can still be random each game).
+  Jack's story and clues mention the fox too. *Still open:* his lines when Shark finds him.
+- Because the animal thieves stay, **Fanggen und Nörgelen (no. 28) no longer replace them**; they
+  need a different role (to decide when we get to them).
 
 ## 7. Later, not now
 
