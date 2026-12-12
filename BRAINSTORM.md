@@ -327,8 +327,9 @@ Decisions per character go below as we discuss them.
   a fire (section 3 above).
 - **Second screen:** the **bridge screen** with the **three goats** (Die drei Ziegenböcke) looking at
   a bridge, and a **troll underneath that peeks out once in a while**.
-- **Third screen:** just spooky woods for now; the path ends there ("noch nicht fertig"), to be
-  expanded later.
+- **Third screen:** spooky woods; the path ends there ("noch nicht fertig"), to be expanded later.
+  **The fox and the sour grapes** (no. 12) is here: a fox gazing up at grapes on a vine out of
+  reach, saying "Die sind mir sowieso zu sauer!" ("They're probably sour anyway").
 
 ### 4. Die Bremer Stadtmusikanten
 
@@ -406,7 +407,7 @@ Decisions per character go below as we discuss them.
 
 - **A new meadow screen between the big river (the stepping stones) and Franz's farm**, with a
   little race track.
-- The **tortoise** and the **hare** are there; Shark just talks to them. Proposed lines:
+- The **tortoise** and the **hare** are there; Shark just talks to them. Agreed lines:
   - Hase: "Ich bin der schnellste Hase der Welt! Ich mache nur kurz ein Nickerchen..."
   - Schildkröte: "Langsam, aber stetig. So gewinnt man ein Rennen!"
 
