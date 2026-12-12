@@ -306,6 +306,13 @@ Decisions per character go below as we discuss them.
   Then a worried second line: "Aber ich habe ein bisschen Angst. Ich glaube, weiter vorne im Wald
   ist etwas Unheimliches..." ("I'm worried there's something scary in the forest up ahead.")
 
+### 3. Rumpelstilzchen
+
+- **In Funki's cave (Drachenhöhle):** add a **spinning wheel** and a **pile of golden straw** among
+  the treasure (the straw spun into gold). No princess.
+- *Still open:* the little man dancing round a fire in a dark forest clearing (where), and the
+  optional name-chant reading challenge.
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
