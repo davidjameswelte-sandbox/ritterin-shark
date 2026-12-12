@@ -418,8 +418,8 @@ Decisions per character go below as we discuss them.
   Proposed lines (cheeky, working off their pranks):
   - Max: "Wir müssen bei der Bäckerin helfen. Zur Strafe für unsere Streiche!"
   - Moritz: "Psst... nicht verraten: Ich hab vorhin heimlich eine Brezel genascht!"
-- *Still open:* whether Berta gets a proper bakery building (e.g. one of the new houses on the
-  Hauptplatz) or the boys stand by her where she is now.
+- **Berta gets a proper bakery (Bäckerei) on Gföhl's Hauptplatz**, with a pretzel sign; Berta and
+  the two boys move there from the bridge screen.
 
 ### 18. Der wilde Jäger (Struwwelpeter)
 
