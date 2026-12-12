@@ -389,6 +389,16 @@ Decisions per character go below as we discuss them.
 - Because the animal thieves stay, **Fanggen und Nörgelen (no. 28) no longer replace them**; they
   need a different role. **They come later** (not in this build).
 
+### 13. The fox and the crow (Aesop)
+
+- **Another new screen in the tool-hunt forest** (a seventh screen there, besides Bremen): a
+  clearing with a **big tree in the middle**, where the **crow sits with a piece of cheese**.
+- **A little scene the first time Shark comes in:** the fox (Reineke) flatters the crow, the crow
+  opens its beak to sing/talk, the cheese falls down, and the fox grabs it and runs off.
+- **Side quest:** the crow asks Shark to find the cheese the fox stole.
+- *Still open:* where the fox takes the cheese (a fixed spot, or random like the tools) and how
+  Shark gets it back (a riddle?); the crow's reward; whether thieves can hide tools on this screen.
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
