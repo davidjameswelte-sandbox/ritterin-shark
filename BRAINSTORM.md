@@ -443,6 +443,12 @@ Decisions per character go below as we discuss them.
   through a window or in a little garden), while his **dog happily eats his sausages at a table
   outside**. His line: "Aua, mein Bein! Und der Hund isst mein Essen..."
 
+### 19. Der Zappel-Philipp (Struwwelpeter)
+
+- **Standing outside one of the houses on the Hauptplatz**, name tag "Zappel-Philipp", with a bit
+  of soup on his shirt. No window or overturned chair. His line: "Ich hab doch nur ein bisschen
+  gezappelt... jetzt muss ich draußen warten."
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
