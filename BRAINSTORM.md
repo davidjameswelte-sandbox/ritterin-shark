@@ -469,6 +469,10 @@ Decisions per character go below as we discuss them.
   Proposed line: "Ich bin das Donauweibchen. Ich singe für die Fische."
 - **No tools are hidden on the lake screen** (like Bremen and the crow's clearing).
 
+### 25. Frau Perchta
+
+- **Left out for now.**
+
 ### 29. Der Basilisk (Vienna legend)
 
 - **A house on Gföhl's Hauptplatz with a door Shark can walk through into a new cellar screen**
