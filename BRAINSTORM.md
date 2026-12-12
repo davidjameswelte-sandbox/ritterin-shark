@@ -424,6 +424,11 @@ Decisions per character go below as we discuss them.
 - **Berta gets a proper bakery (Bäckerei) on Gföhl's Hauptplatz**, with a pretzel sign; Berta and
   the two boys move there from the bridge screen.
 
+### 15. Der Daumenlutscher (Struwwelpeter)
+
+- Just a quiet nod: **big scissors hanging on the wall of the Schneiderei** on the Marktplatz.
+  Nothing more (the original tale is too scary for little ones).
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
