@@ -316,6 +316,15 @@ Decisions per character go below as we discuss them.
   clearing goes **behind the locked Finsterwald gate** (part of the end game area, built later
   with it). *Still open:* the optional name-chant reading challenge.
 
+### Behind the locked Finsterwald gate (end game area, built later with it)
+
+- **Three screens of spooky woods going north** from the gate.
+- **First screen:** a path **branches off east** to a clearing where **Rumpelstilzchen** dances round
+  a fire (section 3 above).
+- **Second screen:** the **bridge screen** with the **three goats** (Die drei Ziegenböcke) looking at
+  a bridge, and a **troll underneath that peeks out once in a while**.
+- **Third screen:** *still open.*
+
 ### 4. Die Bremer Stadtmusikanten
 
 - **A new clearing screen called "Bremen"** in the forest around Jack's (the tool-hunt forests),
