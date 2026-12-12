@@ -437,6 +437,12 @@ Decisions per character go below as we discuss them.
 - **Alone in a quiet corner of Gföhl's Hauptplatz**: wild, fuzzy hair sticking out everywhere and
   very long fingernails. His line: "Haare schneiden? Nägel schneiden? Niemals!"
 
+### 17. Der böse Friederich (Struwwelpeter)
+
+- **At one of the new houses on the Hauptplatz:** Friederich lies in bed with a bandaged leg (seen
+  through a window or in a little garden), while his **dog happily eats his sausages at a table
+  outside**. His line: "Aua, mein Bein! Und der Hund isst mein Essen..."
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
