@@ -368,8 +368,9 @@ Decisions per character go below as we discuss them.
 - Outside the inn, **the Goldesel** (gold donkey) pops out coins for correctly answered riddles.
 - In a field nearby, **the lying goat** fibs that he can't look at another leaf because he has
   eaten too much: "Ich bin so satt, ich mag kein Blatt! Mäh!"
-- *Still open:* how many coins per riddle, whether it is repeatable or limited, and what kind of
-  riddles.
+- **Five riddles, five coins:** each right answer pops out 1 Taler, five times per game in total;
+  after that the Goldesel is done (saved). Riddles: a mix of what she already knows (default
+  unless the owner says otherwise).
 
 ## 7. Later, not now
 
