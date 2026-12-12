@@ -328,9 +328,9 @@ Decisions per character go below as we discuss them.
   - Hund (dog): "Wuff! Ich bin zu alt zum Jagen, aber bellen kann ich noch!"
   - Katze (cat): "Miau! Ich singe die schönsten Lieder."
   - Hahn (rooster): "Kikeriki! Zusammen machen wir die beste Musik!"
-- *Still open:* where exactly. The owner said "leave it in the forest where it is now"; to
-  confirm whether that means turning one of the five tool-hunt forests into Bremen (the tools
-  then hide in the other four) or adding Bremen as a sixth screen inside the forest area.
+- **Bremen is a new, sixth screen** in among the tool-hunt forests (the five existing screens stay
+  as they are). Its path leads in from inside the forest area (not out of the Bachgraben's east
+  side); the exact link is chosen at build time.
 
 ### 5. Frau Holle
 
