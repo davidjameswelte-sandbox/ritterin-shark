@@ -330,7 +330,7 @@ Decisions per character go below as we discuss them.
   a fire (section 3 above).
 - **Second screen:** the **bridge screen** with the **three goats** (Die drei Ziegenböcke) looking at
   a bridge, and a **troll underneath that peeks out once in a while**.
-- **Third screen:** spooky woods; the path ends there ("noch nicht fertig"), to be expanded later.
+- **Third screen:** spooky woods; the path continues north.
   **The fox and the sour grapes** (no. 12) is here, **a different fox** (not Reineke, not Flocke):
   a fox gazing up at grapes on a vine out of
   reach, saying "Die sind mir sowieso zu sauer!" ("They're probably sour anyway").
@@ -343,6 +343,10 @@ Decisions per character go below as we discuss them.
   spooky woods, with a **stream running through it, a tower, and washing hung out to dry**.
   **Die Saligen** (no. 22), **three sisters**, the kind Alpine wild women, live here. They give Shark words
   of encouragement: "Hab keine Angst!" and "Du schaffst das, [Shark]!" (her name from the save).
+- **A fourth screen further north** (the path behind the gate gets one screen longer): here
+  **the Hehemann** (no. 23) suddenly pops out from the pines now and then and calls
+  "He-he-he-he!", then vanishes again. The path ends on this screen ("noch nicht fertig"), to be
+  expanded later.
 
 ### 4. Die Bremer Stadtmusikanten
 
