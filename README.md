@@ -72,6 +72,26 @@ The world:
    five glow, the **Sonnenschwert** comes free and Shark carries it from then on. Lit diamonds
    are saved.
 
+**Fairy-tale nods** (branch `feature/extension-of-characters`, see BRAINSTORM section 6):
+- **Gföhl** grows to three screens. The river screen gets a **Donau** sign, a mill with a water wheel,
+  and Hans Guck-in-die-Luft walking up and down. The **Hauptplatz** has the church, the fountain with
+  Hänsel and Gretel, Berta's bakery with Max und Moritz, Struwwelpeter, Zappel-Philipp, Friederich in
+  bed (the dog eats his sausages), and a cellar where the Basilisk lives. The **Marktplatz** with all
+  the shops and Mama is one screen further south. The tapferes Schneiderlein stands by the
+  Schneiderei, with big scissors on its wall. The Schmiede sells a test **Schlüssel** for 10 Taler.
+- **Gasthaus zum Goldesel** (east of the Waldviertel): rude innkeepers, a lying goat, and the
+  Goldesel, which gives five times-table riddles per game for 1 Taler each.
+- A sleeping hunter in the Birkenhain, a spinning wheel and gold straw in Funki's cave, Frau Holle at
+  the wishing well, and the **Rennwiese** with the tortoise and the hare between the river and Franz.
+- **Holzfällerwald**: Reineke Fuchs is the third thief, so each tool has its own thief. New screens:
+  the Bremen musicians, the **Krähenlichtung** and the **Waldsee** with the Donauweibchen. On her first
+  visit to the clearing, Shark watches Reineke trick the crow out of its cheese (a quest: find
+  Reineke on a random tool screen, solve his sum, and get a Glitzerfeder).
+- **Finsterwald**: a zigzag path with Rotkäppchen, and the iron gate one screen further east. The
+  Schlüssel opens it (another quest). Behind it, four spooky screens lead north: the billy goats
+  at the troll bridge, the fox and the sour grapes, and the Hehemann. Side clearings hold
+  Rumpelstilzchen at his fire, the Wurzeltzipp, and the sunny clearing of the three Saligen.
+
 Now and then a golden eagle glides over the land, and smoke curls out of Funki's nose.
 
 The math practises ten-bridging, place value, part-whole thinking and equal sharing with

@@ -229,6 +229,8 @@ Struwwelpeter 1845, Busch's Max und Moritz 1865, Austrian folk legends). Built o
 `feature/extension-of-characters`, kept away from main until the owner says so. Going through
 them one by one; nothing is built until "build it".
 
+**Status (12 Dec 2026): built on the branch.** Everything decided below is in the game. Open points: the Wurzeltzipp's riddles (to be listed), and the spooky path ends at the Hehemann for now.
+
 The owner's list (as given):
 
 1. **Hänsel und Gretel** – two children at a well; Hänsel anticipates the stepmother's hike,
