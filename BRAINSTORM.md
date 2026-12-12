@@ -354,6 +354,12 @@ Decisions per character go below as we discuss them.
 - Her line is about working hard, e.g. "Fleißig, fleißig! Wer brav arbeitet, wird belohnt."
   and "Wenn ich meine Betten ausschüttle, schneit es draußen in der Welt."
 
+### 7. Das tapfere Schneiderlein
+
+- **Next to the Schneiderei** on the (new) Marktplatz: the brave little tailor, wearing his belt
+  stitched with **"7 auf einen Streich"**, with a slice of jam bread and a few flies buzzing round.
+- His line: "Sieben auf einen Streich! Ich bin der tapferste Schneider der Welt!"
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
