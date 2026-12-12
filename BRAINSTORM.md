@@ -371,7 +371,7 @@ Decisions per character go below as we discuss them.
 - **Five riddles, five coins:** each right answer pops out 1 Taler, five times per game in total;
   after that the Goldesel is done (saved). **Riddles: the times tables.**
 - **The innkeeper and his wife** stand at the inn: both stout, and **both rude** (grumpy, not
-  nasty; in the tale the innkeeper swaps the brothers' magic gifts for fakes). Proposed lines:
+  nasty; in the tale the innkeeper swaps the brothers' magic gifts for fakes). Agreed lines:
   - Wirt: "Was willst denn du? Für kleine Ritterinnen haben wir kein Zimmer frei!"
   - Wirtin: "Und lass ja unseren Esel in Ruhe! ...Der gehört uns. Ganz bestimmt."
 
