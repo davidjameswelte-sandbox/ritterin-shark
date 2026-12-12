@@ -221,7 +221,61 @@ middle, two houses at the bottom, and only the three shopkeepers as people.
   without being too scary: only eyes and ears, or a small head, for a moment.
 - It happens **every time** she tries the gate, with **a little growl**.
 
-## 6. Later, not now
+## 6. Fairy tales and legends (branch `feature/extension-of-characters`)
+
+Little nods to fairy tales, fables and Austrian legends, scattered over the map so children
+recognise a story they know. All are public domain (Grimm, Aesop, Asbjørnsen & Moe, Hoffmann's
+Struwwelpeter 1845, Busch's Max und Moritz 1865, Austrian folk legends). Built on the branch
+`feature/extension-of-characters`, kept away from main until the owner says so. Going through
+them one by one; nothing is built until "build it".
+
+The owner's list (as given):
+
+1. **Hänsel und Gretel** – two children at a well; Hänsel anticipates the stepmother's hike,
+   Gretel is excited about hers. (Already in the game, by the market fountain.)
+2. **Rotkäppchen** – werewolf peeking from a big gate in a scary forest (already in), Little Red
+   Riding Hood with red cap, cape and basket, her line about going to grandmother's.
+3. **Rumpelstilzchen** – straw pile with spinning wheel in the dragon's cave treasure, no princess;
+   little man dancing by a fire in a dark forest clearing; optional name-chant reading challenge.
+4. **Die Bremer Stadtmusikanten** – a clearing called Bremen with a hut; three animals (donkey,
+   dog, rooster) the player talks to and reads their names.
+5. **Frau Holle** – at the wishing well with the maths questions and coins; an old woman in grey
+   shaking a white sheet with feathers rising.
+6. **Die drei Ziegenböcke** (Billy Goats Gruff, Norwegian) – three goats at the bridge with their
+   lines before it opens.
+7. **Das tapfere Schneiderlein** – "Sieben auf einen Streich" belt; visual still open.
+8. **Tischlein deck dich / Der Goldesel** – gold-spitting donkey with maths coins; the lying goat
+   nearby saying it can't eat another bite.
+9. **Die kluge Else** – girl at the well with a spindle; owner's personal note: tell Maria.
+10. **Reineke Fuchs** – named trickster fox; visual open.
+11. **Tortoise and hare** (Aesop) – a race track.
+12. **Fox and the sour grapes** (Aesop) – fox gazing up at the vine.
+13. **Fox and crow** (Aesop) – crow with cheese, fox below.
+14. **Max und Moritz** – older boys in striped shirts working in a bakery.
+15. **Daumenlutscher** (Struwwelpeter) – tailor shop with clothes for sale, large scissors on the wall.
+16. **Struwwelpeter** – alone in a town corner with fuzzy hair and long nails.
+17. **Böser Friederich** (Struwwelpeter) – boy in bed with a bandaged leg, the dog eating his dinner.
+18. **Der wilde Jäger** (Struwwelpeter) – sleeping in the forest with his gun, a rabbit running around.
+19. **Zappel-Philipp** (Struwwelpeter) – thrown out for not behaving at the table.
+20. **Hans Guck-in-die-Luft** (Struwwelpeter) – standing by the river, staring at the sky.
+21. **Wurzeltzipp** – Vorarlberg woodman spirit (from the owner's father); visual open.
+22. **Die Saligen** – Alpine wild women at a tower, laundry on the stream.
+23. **Hehemann** – the "He-He" call echoing in the pines.
+24. **Donauweibchen** – half-fish maiden on a mossy rock combing green hair.
+25. **Frau Perchta** – Rauhnächte patrol, radiant or hag; *flagged:* are the Schiachperchten too
+    scary for young children?
+26. **Krampus** – with Nikolaus around Christmas, horned figure with chains and bells.
+27. **Hexenberge** – Schöckl in Styria and Hexenstein near Admont, witches on oven shovels.
+28. **Fanggen und Nörgelen** – replacing the thieves who stole the lumberjack's tools (today a
+    squirrel and a magpie).
+29. **Basilisk** (Vienna) – cellar serpent, mirror challenge.
+30. **Klagenfurter Lindwurm** – marsh dragon, bull-and-hook trap, woolly rhino fossil twist.
+31. **Hercules statue** (Klagenfurt Lindwurmbrunnen) – spiked club, six-ton chlorite block, 1636,
+    the rhino skull in the museum.
+
+Decisions per character go below as we discuss them.
+
+## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
   long packed lines, a few very large functions such as drawing the knight). Plan: keep drawing
