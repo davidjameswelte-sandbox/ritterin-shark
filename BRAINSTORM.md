@@ -322,8 +322,13 @@ Decisions per character go below as we discuss them.
   joined to one of the five existing screens. It has a little hut (the robbers' hut from the tale)
   and **four animals: a donkey, a dog, a cat and a rooster**, each with a name tag Shark can read,
   and something to say.
-- *Still open:* which forest screen it joins;
-  whether thieves can hide Jack's tools there too; the animals' lines.
+- **Not a hiding place:** the thieves never hide Jack's tools in Bremen. It is just a place to visit.
+- **The animals' lines:**
+  - Esel (donkey): "Wir wollen nach Bremen und Stadtmusikanten werden!"
+  - Hund (dog): "Wuff! Ich bin zu alt zum Jagen, aber bellen kann ich noch!"
+  - Katze (cat): "Miau! Ich singe die schönsten Lieder."
+  - Hahn (rooster): "Kikeriki! Zusammen machen wir die beste Musik!"
+- *Still open:* which forest screen it joins.
 
 ## 7. Later, not now
 
