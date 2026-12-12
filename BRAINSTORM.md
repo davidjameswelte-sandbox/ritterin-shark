@@ -287,6 +287,7 @@ Decisions per character go below as we discuss them.
 - **On the Hauptplatz:** the **church with Pfarrer Josef moves here** from the bridge screen, plus
   **several houses** where fairy-tale characters can live and be talked to. **The fountain and
   Hänsel and Gretel stay on the Hauptplatz** (they do not move to the new market screen).
+- **The church's old spot on the bridge screen stays open grass** for now.
 
 ## 7. Later, not now
 
