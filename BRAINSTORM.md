@@ -456,6 +456,12 @@ Decisions per character go below as we discuss them.
   him. When Shark talks to him he only snores: "Zzzz... chrrr... zzzz..."
 - A **small rabbit (Häschen) hops around him** (in the story the hare takes the hunter's gun).
 
+### 20. Hans Guck-in-die-Luft (Struwwelpeter)
+
+- **On the Donau bank in Gföhl, near the mill:** Hans **walks back and forth along the river**,
+  always gazing up at the sky, never at Shark. His line: "Schau mal, die Wolken! Und da fliegen
+  Schwalben..."
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
