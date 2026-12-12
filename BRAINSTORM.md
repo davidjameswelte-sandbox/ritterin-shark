@@ -411,6 +411,15 @@ Decisions per character go below as we discuss them.
   - Hase: "Ich bin der schnellste Hase der Welt! Ich mache nur kurz ein Nickerchen..."
   - Schildkröte: "Langsam, aber stetig. So gewinnt man ein Rennen!"
 
+### 14. Max und Moritz (Wilhelm Busch)
+
+- **Two older boys in striped shirts working for Bäckerin Berta** in Gföhl (her bakery).
+  Proposed lines (cheeky, working off their pranks):
+  - Max: "Wir müssen bei der Bäckerin helfen. Zur Strafe für unsere Streiche!"
+  - Moritz: "Psst... nicht verraten: Ich hab vorhin heimlich eine Brezel genascht!"
+- *Still open:* whether Berta gets a proper bakery building (e.g. one of the new houses on the
+  Hauptplatz) or the boys stand by her where she is now.
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
