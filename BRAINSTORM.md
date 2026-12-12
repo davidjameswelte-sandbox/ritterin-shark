@@ -341,7 +341,7 @@ Decisions per character go below as we discuss them.
 - **Another screen off to the east of one of the paths behind the gate** (not the first screen,
   whose east branch is Rumpelstilzchen's): **a little sunny clearing** in the middle of the
   spooky woods, with a **stream running through it, a tower, and washing hung out to dry**.
-  **Die Saligen** (no. 22), the kind Alpine wild women, live here. One of them gives Shark words
+  **Die Saligen** (no. 22), **three sisters**, the kind Alpine wild women, live here. They give Shark words
   of encouragement: "Hab keine Angst!" and "Du schaffst das, [Shark]!" (her name from the save).
 
 ### 4. Die Bremer Stadtmusikanten
