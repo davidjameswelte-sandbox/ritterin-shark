@@ -312,8 +312,9 @@ Decisions per character go below as we discuss them.
   the treasure (the straw spun into gold). No princess. When Shark looks at it: "Seltsam... es sieht aus,
   als hätte hier jemand Stroh zu Gold gesponnen!" ("Strange, it seems somebody has been spinning
   straw into gold.")
-- *Still open:* the little man dancing round a fire in a dark forest clearing (where), and the
-  optional name-chant reading challenge.
+- **The little man dancing round a fire** in a dark forest clearing is a bit scarier, so his
+  clearing goes **behind the locked Finsterwald gate** (part of the end game area, built later
+  with it). *Still open:* the optional name-chant reading challenge.
 
 ## 7. Later, not now
 
