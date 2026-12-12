@@ -387,7 +387,7 @@ Decisions per character go below as we discuss them.
   are three thieves, **one per tool** (which thief has which tool can still be random each game).
   Jack's story and clues mention the fox too. *Still open:* his lines when Shark finds him.
 - Because the animal thieves stay, **Fanggen und Nörgelen (no. 28) no longer replace them**; they
-  need a different role (to decide when we get to them).
+  need a different role. **They come later** (not in this build).
 
 ## 7. Later, not now
 
