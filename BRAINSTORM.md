@@ -428,11 +428,9 @@ Decisions per character go below as we discuss them.
 
 - A quiet nod: **big scissors hanging on the wall of the Schneiderei** on the Marktplatz (the
   original tale is too scary for little ones).
-- **Add the tailor himself, named "Der Schneider mit der Scher'"** (in Hoffmann's story he has no
-  name; the mother warns that "der Schneider mit der Scher'" will come; the thumb-sucking boy is
-  Konrad). Kept gentle: tall and thin with a big pair of scissors, nothing about thumbs.
-  *Still open:* whether he runs the Schneiderei instead of Schneiderin Gerti or works beside her,
-  and his line.
+- **No tailor character.** Shark can look at the scissors (tap or action key) and says: "Das ist
+  aber eine große Schere! Ich sollte lieber nicht am Daumen lutschen." ("Those are big scissors.
+  I'd better not suck my thumb.")
 
 ### 18. Der wilde Jäger (Struwwelpeter)
 
