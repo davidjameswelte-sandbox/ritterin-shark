@@ -303,6 +303,8 @@ Decisions per character go below as we discuss them.
 - **Rotkäppchen** stands on the zigzag path: red hood and cape, a little basket, name tag
   "Rotkäppchen". When Shark talks to her she says she has treats and is going to visit her
   grandmother, e.g. "Ich habe Leckereien in meinem Korb. Ich besuche meine Großmutter!"
+  Then a worried second line: "Aber ich habe ein bisschen Angst. Ich glaube, weiter vorne im Wald
+  ist etwas Unheimliches..." ("I'm worried there's something scary in the forest up ahead.")
 
 ## 7. Later, not now
 
