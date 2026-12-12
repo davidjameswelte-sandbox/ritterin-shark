@@ -477,6 +477,10 @@ Decisions per character go below as we discuss them.
 
 - **Left for later.**
 
+### 27. Hexenberge
+
+- **Left for later.**
+
 ### 29. Der Basilisk (Vienna legend)
 
 - **A house on Gföhl's Hauptplatz with a door Shark can walk through into a new cellar screen**
