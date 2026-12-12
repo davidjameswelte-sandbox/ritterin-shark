@@ -469,6 +469,14 @@ Decisions per character go below as we discuss them.
   Proposed line: "Ich bin das Donauweibchen. Ich singe für die Fische."
 - **No tools are hidden on the lake screen** (like Bremen and the crow's clearing).
 
+### 29. Der Basilisk (Vienna legend)
+
+- **A house on Gföhl's Hauptplatz with a door Shark can walk through into a new cellar screen**
+  (Keller): dark, stone walls, barrels. **The Basilisk** lives down there, a small, more strange
+  than scary serpent-rooster with a little crown. For now Shark can just talk to him (the mirror
+  challenge comes later). Proposed line: "Ssss... Wer stört mich in meinem Keller? Schau mir
+  lieber nicht in die Augen!"
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
