@@ -360,6 +360,17 @@ Decisions per character go below as we discuss them.
   stitched with **"7 auf einen Streich"**, with a slice of jam bread and a few flies buzzing round.
 - His line: "Sieben auf einen Streich! Ich bin der tapferste Schneider der Welt!"
 
+### 8. Tischlein deck dich and the Goldesel
+
+- **A new screen in the forest along the way to the dragon's cave** (the Waldviertel / Tiefer Wald
+  / Birkenhain / Felsensteig area, not the tool-hunt forests), with a **small inn**
+  (e.g. "Gasthaus zum Goldesel"). Exact link chosen at build time.
+- Outside the inn, **the Goldesel** (gold donkey) pops out coins for correctly answered riddles.
+- In a field nearby, **the lying goat** fibs that he can't look at another leaf because he has
+  eaten too much: "Ich bin so satt, ich mag kein Blatt! Mäh!"
+- *Still open:* how many coins per riddle, whether it is repeatable or limited, and what kind of
+  riddles.
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
