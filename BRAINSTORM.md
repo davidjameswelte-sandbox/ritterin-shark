@@ -313,10 +313,14 @@ Decisions per character go below as we discuss them.
   als hätte hier jemand Stroh zu Gold gesponnen!" ("Strange, it seems somebody has been spinning
   straw into gold.")
 - **The little man dancing round a fire** in a dark forest clearing is a bit scarier, so his
-  clearing goes **behind the locked Finsterwald gate** (part of the end game area, built later
-  with it). *Still open:* the optional name-chant reading challenge.
+  clearing goes **behind the locked Finsterwald gate** (see "Behind the locked Finsterwald gate"). *Still open:* the optional name-chant reading challenge.
 
-### Behind the locked Finsterwald gate (end game area, built later with it)
+### Behind the locked Finsterwald gate (built now, in this branch)
+
+- **Changed:** these screens are part of the current build after all, not the end game.
+- **A test key:** for now a key ("Schlüssel") can be bought for **10 Taler** in one of the shops
+  (the Schmiede), so the owner can open the gate and test the new screens. It is a stand-in:
+  later the diamond key from the Diamantentunnel (section 1) replaces it.
 
 - **Three screens of spooky woods going north** from the gate.
 - **First screen:** a path **branches off east** to a clearing where **Rumpelstilzchen** dances round
