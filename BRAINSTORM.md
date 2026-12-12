@@ -281,6 +281,10 @@ Decisions per character go below as we discuss them.
   (more screens). *Still open:* how many and where.
 - The first Gföhl screen keeps the river, the bridge and the number gate. **The river gets a sign:
   "Donau".**
+- **The market square moves one screen down (south).** The screen where the Marktplatz is today
+  (east of the bridge screen) becomes **Gföhl's Hauptplatz (main square)**. The Marktplatz, with
+  its shops, the fountain and the people there, moves to a new screen south of the Hauptplatz.
+  *Still open:* what goes on the Hauptplatz.
 
 ## 7. Later, not now
 
