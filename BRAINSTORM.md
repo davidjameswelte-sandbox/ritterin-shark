@@ -275,6 +275,13 @@ The owner's list (as given):
 
 Decisions per character go below as we discuss them.
 
+### Gföhl gets bigger
+
+- Gföhl is not big enough for everything that will be added, so the town gets more room
+  (more screens). *Still open:* how many and where.
+- The first Gföhl screen keeps the river, the bridge and the number gate. **The river gets a sign:
+  "Donau".**
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
