@@ -309,7 +309,9 @@ Decisions per character go below as we discuss them.
 ### 3. Rumpelstilzchen
 
 - **In Funki's cave (Drachenhöhle):** add a **spinning wheel** and a **pile of golden straw** among
-  the treasure (the straw spun into gold). No princess.
+  the treasure (the straw spun into gold). No princess. When Shark looks at it: "Seltsam... es sieht aus,
+  als hätte hier jemand Stroh zu Gold gesponnen!" ("Strange, it seems somebody has been spinning
+  straw into gold.")
 - *Still open:* the little man dancing round a fire in a dark forest clearing (where), and the
   optional name-chant reading challenge.
 
