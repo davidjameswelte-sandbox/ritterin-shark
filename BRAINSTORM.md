@@ -290,8 +290,8 @@ Decisions per character go below as we discuss them.
   Hänsel and Gretel stay on the Hauptplatz** (they do not move to the new market screen).
 - **The church's old spot on the bridge screen stays open grass** for now.
 - **A mill with a water wheel by the Donau**, where Berta's house was on the bridge screen (Berta
-  moves to her new bakery on the Hauptplatz). The wheel turns in the river. *Still open:* whether
-  a miller lives there.
+  moves to her new bakery on the Hauptplatz). The wheel turns in the river. Just scenery for now
+  (no miller).
 
 ### 1. Hänsel und Gretel
 
