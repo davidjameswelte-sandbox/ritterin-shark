@@ -467,8 +467,7 @@ Decisions per character go below as we discuss them.
 - **Another new screen in the tool-hunt forest: a small lake.** The Donauweibchen, a half-fish
   maiden, sits on a mossy rock in the middle of the lake, combing her long green hair.
   Proposed line: "Ich bin das Donauweibchen. Ich singe für die Fische."
-- *Still open:* whether tools can be hidden on the lake screen (the other special screens,
-  Bremen and the crow's clearing, are not hiding places).
+- **No tools are hidden on the lake screen** (like Bremen and the crow's clearing).
 
 ### 18. Der wilde Jäger (Struwwelpeter)
 
