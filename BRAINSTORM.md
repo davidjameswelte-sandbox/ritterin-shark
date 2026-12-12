@@ -290,6 +290,20 @@ Decisions per character go below as we discuss them.
   Hänsel and Gretel stay on the Hauptplatz** (they do not move to the new market screen).
 - **The church's old spot on the bridge screen stays open grass** for now.
 
+### 1. Hänsel und Gretel
+
+- Confirmed as they are: named Hänsel and Gretel, playing around the fountain (now on the
+  Hauptplatz), with their lines about looking forward to the hike.
+
+### 2. Rotkäppchen
+
+- **The Finsterwald gets longer.** The scary iron gate moves **one screen further east**. The
+  Finsterwald screen east of the Tiefer Wald becomes a **dark wooded path that zigzags** through
+  the trees, leading to a new screen with the gate (the werewolf peek moves with the gate).
+- **Rotkäppchen** stands on the zigzag path: red hood and cape, a little basket, name tag
+  "Rotkäppchen". When Shark talks to her she says she has treats and is going to visit her
+  grandmother, e.g. "Ich habe Leckereien in meinem Korb. Ich besuche meine Großmutter!"
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
