@@ -410,6 +410,13 @@ Decisions per character go below as we discuss them.
   - Hase: "Ich bin der schnellste Hase der Welt! Ich mache nur kurz ein Nickerchen..."
   - Schildkröte: "Langsam, aber stetig. So gewinnt man ein Rennen!"
 
+### 18. Der wilde Jäger (Struwwelpeter)
+
+- **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
+  spot chosen at build time): a **hunter asleep** under a tree with his **rifle** lying next to
+  him. When Shark talks to him he only snores: "Zzzz... chrrr... zzzz..."
+- A **small rabbit (Häschen) hops around him** (in the story the hare takes the hunter's gun).
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
