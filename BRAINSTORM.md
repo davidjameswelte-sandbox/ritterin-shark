@@ -328,7 +328,8 @@ Decisions per character go below as we discuss them.
 - **Second screen:** the **bridge screen** with the **three goats** (Die drei Ziegenböcke) looking at
   a bridge, and a **troll underneath that peeks out once in a while**.
 - **Third screen:** spooky woods; the path ends there ("noch nicht fertig"), to be expanded later.
-  **The fox and the sour grapes** (no. 12) is here: a fox gazing up at grapes on a vine out of
+  **The fox and the sour grapes** (no. 12) is here, **a different fox** (not Reineke, not Flocke):
+  a fox gazing up at grapes on a vine out of
   reach, saying "Die sind mir sowieso zu sauer!" ("They're probably sour anyway").
 
 ### 4. Die Bremer Stadtmusikanten
