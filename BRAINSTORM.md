@@ -334,6 +334,10 @@ Decisions per character go below as we discuss them.
   **The fox and the sour grapes** (no. 12) is here, **a different fox** (not Reineke, not Flocke):
   a fox gazing up at grapes on a vine out of
   reach, saying "Die sind mir sowieso zu sauer!" ("They're probably sour anyway").
+- **Another screen in the spooky woods behind the gate** (branching off the path; exact link
+  chosen at build time) for **the Wurzeltzipp** (no. 21), the Vorarlberg woodland spirit: now and
+  then he **sticks his head out from between the trees** and says a riddle. *The riddles will be
+  listed later;* until then he gets a placeholder line.
 
 ### 4. Die Bremer Stadtmusikanten
 
