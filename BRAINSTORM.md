@@ -402,6 +402,14 @@ Decisions per character go below as we discuss them.
 - **The crow's thank-you: a shiny feather** ("Glitzerfeder") for Shark's bag.
 - **The crow's clearing is only for the crow:** no tools are ever hidden there.
 
+### 11. The tortoise and the hare (Aesop)
+
+- **A new meadow screen between the big river (the stepping stones) and Franz's farm**, with a
+  little race track.
+- The **tortoise** and the **hare** are there; Shark just talks to them. Proposed lines:
+  - Hase: "Ich bin der schnellste Hase der Welt! Ich mache nur kurz ein Nickerchen..."
+  - Schildkröte: "Langsam, aber stetig. So gewinnt man ein Rennen!"
+
 ## 7. Later, not now
 
 - **Tidy up the art code:** the drawing sections are hard for a person to read (raw numbers,
