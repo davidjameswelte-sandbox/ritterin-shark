@@ -328,7 +328,17 @@ Decisions per character go below as we discuss them.
   - Hund (dog): "Wuff! Ich bin zu alt zum Jagen, aber bellen kann ich noch!"
   - Katze (cat): "Miau! Ich singe die schönsten Lieder."
   - Hahn (rooster): "Kikeriki! Zusammen machen wir die beste Musik!"
-- *Still open:* which forest screen it joins.
+- *Still open:* where exactly. The owner said "leave it in the forest where it is now"; to
+  confirm whether that means turning one of the five tool-hunt forests into Bremen (the tools
+  then hide in the other four) or adding Bremen as a sixth screen inside the forest area.
+
+### 5. Frau Holle
+
+- **At the Wunschbrunnen** (the wishing-well clearing south of home), in the **bottom right
+  corner**: an old woman in grey shaking out a white sheet, with feathers floating up (in the
+  tale, that makes it snow on earth).
+- Her line is about working hard, e.g. "Fleißig, fleißig! Wer brav arbeitet, wird belohnt."
+  and "Wenn ich meine Betten ausschüttle, schneit es draußen in der Welt."
 
 ## 7. Later, not now
 
