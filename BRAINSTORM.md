@@ -283,9 +283,10 @@ Decisions per character go below as we discuss them.
   "Donau".**
 - **The market square moves one screen down (south).** The screen where the Marktplatz is today
   (east of the bridge screen) becomes **Gföhl's Hauptplatz (main square)**. The Marktplatz, with
-  its shops, the fountain and the people there, moves to a new screen south of the Hauptplatz.
+  its shops and shopkeepers, moves to a new screen south of the Hauptplatz.
 - **On the Hauptplatz:** the **church with Pfarrer Josef moves here** from the bridge screen, plus
-  **several houses** where fairy-tale characters can live and be talked to.
+  **several houses** where fairy-tale characters can live and be talked to. **The fountain and
+  Hänsel and Gretel stay on the Hauptplatz** (they do not move to the new market screen).
 
 ## 7. Later, not now
 
