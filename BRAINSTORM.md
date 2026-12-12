@@ -481,6 +481,15 @@ Decisions per character go below as we discuss them.
 
 - **Left for later.**
 
+### 30. Der Klagenfurter Lindwurm and 31. the Hercules statue
+
+- **Left for later.**
+
+### Also not in this build
+
+- No. 9 Die kluge Else (skipped), no. 25 Frau Perchta (left out), no. 26 Krampus, no. 27 Hexenberge,
+  no. 28 Fanggen und Nörgelen, nos. 30–31 Lindwurm and Hercules (later).
+
 ### 29. Der Basilisk (Vienna legend)
 
 - **A house on Gföhl's Hauptplatz with a door Shark can walk through into a new cellar screen**
