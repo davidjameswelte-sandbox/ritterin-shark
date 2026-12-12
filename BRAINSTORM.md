@@ -319,9 +319,10 @@ Decisions per character go below as we discuss them.
 ### 4. Die Bremer Stadtmusikanten
 
 - **A new clearing screen called "Bremen"** in the forest around Jack's (the tool-hunt forests),
-  joined to one of the five existing screens. It has a little hut and three animals: a **donkey,
-  a dog and a rooster**, each with a name tag Shark can read, and something to say.
-- *Still open:* whether the cat joins them as in the fairy tale; which forest screen it joins;
+  joined to one of the five existing screens. It has a little hut (the robbers' hut from the tale)
+  and **four animals: a donkey, a dog, a cat and a rooster**, each with a name tag Shark can read,
+  and something to say.
+- *Still open:* which forest screen it joins;
   whether thieves can hide Jack's tools there too; the animals' lines.
 
 ## 7. Later, not now
