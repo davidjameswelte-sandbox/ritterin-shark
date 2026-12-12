@@ -385,7 +385,8 @@ Decisions per character go below as we discuss them.
   looks different from friendly Fuchs Flocke at the Drachenberg.
 - **He is the third thief of Jack's tools.** The squirrel and the magpie stay; with Reineke there
   are three thieves, **one per tool** (which thief has which tool can still be random each game).
-  Jack's story and clues mention the fox too. *Still open:* his lines when Shark finds him.
+  Jack's story and clues mention the fox too. **His line when Shark finds him:** "Gestohlen? Aber
+  nein! Ich habe ihn nur... gut aufbewahrt. Löst du mein Rätsel, gebe ich ihn dir zurück."
 - Because the animal thieves stay, **Fanggen und Nörgelen (no. 28) no longer replace them**; they
   need a different role. **They come later** (not in this build).
 
@@ -396,8 +397,10 @@ Decisions per character go below as we discuss them.
 - **A little scene the first time Shark comes in:** the fox (Reineke) flatters the crow, the crow
   opens its beak to sing/talk, the cheese falls down, and the fox grabs it and runs off.
 - **Side quest:** the crow asks Shark to find the cheese the fox stole.
-- *Still open:* where the fox takes the cheese (a fixed spot, or random like the tools) and how
-  Shark gets it back (a riddle?); the crow's reward; whether thieves can hide tools on this screen.
+- **The fox with the cheese hides on a random one of the tool-hunt forest screens** each game.
+  Shark wins the cheese back with a maths riddle, like the tools (default).
+- **The crow's thank-you: a shiny feather** ("Glitzerfeder") for Shark's bag.
+- **The crow's clearing is only for the crow:** no tools are ever hidden there.
 
 ## 7. Later, not now
 
