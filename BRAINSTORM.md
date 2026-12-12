@@ -432,6 +432,11 @@ Decisions per character go below as we discuss them.
   aber eine große Schere! Ich sollte lieber nicht am Daumen lutschen." ("Those are big scissors.
   I'd better not suck my thumb.")
 
+### 16. Struwwelpeter
+
+- **Alone in a quiet corner of Gföhl's Hauptplatz**: wild, fuzzy hair sticking out everywhere and
+  very long fingernails. His line: "Haare schneiden? Nägel schneiden? Niemals!"
+
 ### 18. Der wilde Jäger (Struwwelpeter)
 
 - **Beside one of the paths to the dragon's cave** (one of the forest screens on the way, exact
